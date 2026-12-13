@@ -37,6 +37,8 @@ data class HeisStrings(
     val signOut: String,
     val switchLang: String,
     val switchTheme: String,
+    val firebaseUnavailableNotice: String,
+    val continueLocalMode: String,
 
     // Hub
     val hubHeaderSubtitle: String,
@@ -183,6 +185,8 @@ val EnglishStrings = HeisStrings(
     signOut = "Sign out",
     switchLang = "فارسی",
     switchTheme = "Theme",
+    firebaseUnavailableNotice = "Firebase cloud configuration is not present in this build. Google Sign-In and cloud sync are disabled; local Bluetooth, Diagnostics, Studio, and Room storage remain available.",
+    continueLocalMode = "Continue in Local Hardware Mode",
 
     hubHeaderSubtitle = "Bluetooth & LE Audio Hardware Hub",
     activeAudioRoute = "Active Audio Route",
@@ -324,6 +328,8 @@ val PersianStrings = HeisStrings(
     signOut = "خروج از حساب",
     switchLang = "English",
     switchTheme = "تم",
+    firebaseUnavailableNotice = "پیکربندی ابری فایربیس در این نسخه موجود نیست. ورود با گوگل و همگام‌سازی ابری غیرفعال است، اما بلوتوث، آزمایشگاه، استودیو و پایگاه‌داده محلی Room فعال هستند.",
+    continueLocalMode = "ادامه در حالت سخت‌افزار محلی",
 
     hubHeaderSubtitle = "مدیریت بلوتوث و قابلیت‌های LE Audio",
     activeAudioRoute = "مسیر خروجی صدای فعال",

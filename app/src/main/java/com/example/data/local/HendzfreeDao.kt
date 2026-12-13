@@ -12,6 +12,12 @@ interface HendzfreeDao {
     @Query("SELECT * FROM identified_devices ORDER BY createdAtMs DESC")
     fun observeIdentifiedDevices(): Flow<List<IdentifiedDeviceEntity>>
 
+    @Query("SELECT * FROM identified_devices WHERE id = :id LIMIT 1")
+    suspend fun getIdentifiedDeviceById(id: String): IdentifiedDeviceEntity?
+
+    @Query("SELECT id FROM identified_devices")
+    suspend fun getIdentifiedDeviceIds(): List<String>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertIdentifiedDevice(device: IdentifiedDeviceEntity)
 
@@ -23,6 +29,12 @@ interface HendzfreeDao {
 
     @Query("SELECT * FROM diagnostic_reports ORDER BY createdAtMs DESC")
     fun observeDiagnosticReports(): Flow<List<DiagnosticReportEntity>>
+
+    @Query("SELECT * FROM diagnostic_reports WHERE id = :id LIMIT 1")
+    suspend fun getDiagnosticReportById(id: String): DiagnosticReportEntity?
+
+    @Query("SELECT id FROM diagnostic_reports")
+    suspend fun getDiagnosticReportIds(): List<String>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertDiagnosticReport(report: DiagnosticReportEntity)
@@ -36,14 +48,29 @@ interface HendzfreeDao {
     @Query("SELECT * FROM battery_samples ORDER BY timestampMs ASC")
     fun observeBatterySamples(): Flow<List<BatterySampleEntity>>
 
+    @Query("SELECT * FROM battery_samples WHERE id = :id LIMIT 1")
+    suspend fun getBatterySampleById(id: String): BatterySampleEntity?
+
+    @Query("SELECT id FROM battery_samples")
+    suspend fun getBatterySampleIds(): List<String>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertBatterySample(sample: BatterySampleEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertBatterySamples(samples: List<BatterySampleEntity>)
 
+    @Query("DELETE FROM battery_samples WHERE id = :id")
+    suspend fun deleteBatterySample(id: String)
+
     @Query("SELECT * FROM frequency_presets ORDER BY builtIn DESC, createdAtMs DESC")
     fun observeFrequencyPresets(): Flow<List<FrequencyPresetEntity>>
+
+    @Query("SELECT * FROM frequency_presets WHERE id = :id LIMIT 1")
+    suspend fun getFrequencyPresetById(id: String): FrequencyPresetEntity?
+
+    @Query("SELECT id FROM frequency_presets WHERE builtIn = 0")
+    suspend fun getCustomFrequencyPresetIds(): List<String>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertFrequencyPreset(preset: FrequencyPresetEntity)
@@ -68,4 +95,16 @@ interface HendzfreeDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBluetoothTelemetryLog(log: BluetoothTelemetryEntity)
+
+    @Query("SELECT * FROM pending_sync_ops WHERE userId = :userId ORDER BY createdAtMs ASC")
+    suspend fun getPendingSyncOps(userId: String): List<PendingSyncOpEntity>
+
+    @Query("SELECT * FROM pending_sync_ops WHERE userId = :userId AND collection = :collection")
+    suspend fun getPendingSyncOpsForCollection(userId: String, collection: String): List<PendingSyncOpEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPendingSyncOp(op: PendingSyncOpEntity)
+
+    @Query("DELETE FROM pending_sync_ops WHERE userId = :userId AND collection = :collection AND docId = :docId")
+    suspend fun deletePendingSyncOp(userId: String, collection: String, docId: String)
 }

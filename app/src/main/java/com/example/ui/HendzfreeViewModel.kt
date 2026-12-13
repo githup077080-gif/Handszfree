@@ -20,6 +20,8 @@ import com.example.bluetooth.BluetoothScanState
 import com.example.bluetooth.ConnectionActionResult
 import com.example.bluetooth.HardwareCapabilityStatus
 import com.example.data.cloud.HendzfreeCloudRepository
+import com.example.data.cloud.classifyFirestoreUserMessage
+import com.example.data.cloud.extractFirestoreException
 import com.example.data.local.BatterySampleEntity
 import com.example.data.local.BluetoothDeviceHistoryEntity
 import com.example.data.local.BluetoothTelemetryEntity
@@ -27,6 +29,7 @@ import com.example.data.local.DiagnosticReportEntity
 import com.example.data.local.FrequencyPresetEntity
 import com.example.data.local.HendzfreeDao
 import com.example.data.local.IdentifiedDeviceEntity
+import com.example.data.local.PendingSyncOpEntity
 import com.example.data.prefs.UserPreferencesRepository
 import com.example.data.prefs.UserSettings
 import com.example.heis.BatteryHealthAssessment
@@ -50,9 +53,18 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
 private const val TAG = "HendzfreeVM"
+
+private const val COL_IDENTIFIED_DEVICES = "identified_devices"
+private const val COL_DIAGNOSTIC_REPORTS = "diagnostic_reports"
+private const val COL_BATTERY_SAMPLES = "battery_samples"
+private const val COL_FREQUENCY_PRESETS = "frequency_presets"
+private const val OP_UPSERT = "UPSERT"
+private const val OP_DELETE = "DELETE"
 
 sealed interface AiTaskState<out T> {
     data object Idle : AiTaskState<Nothing>
@@ -79,7 +91,7 @@ data class LabDiagnosticSessionState(
 class HendzfreeViewModel(
     private val currentUserId: String,
     private val dao: HendzfreeDao,
-    private val cloudRepo: HendzfreeCloudRepository,
+    private val cloudRepo: HendzfreeCloudRepository?,
     private val bluetoothManager: BluetoothManager,
     private val audioEngine: PrecisionAudioEngine,
     private val micLabEngine: MicrophoneLabEngine,
@@ -160,9 +172,15 @@ class HendzfreeViewModel(
     private var lastBeepEmitMs: Long = 0L
     private val collectedLatencies = mutableListOf<Int>()
 
+    private val syncMutex = Mutex()
+    private val lastSeenCloudIds = mutableMapOf<String, Set<String>>()
+
     init {
         bluetoothManager.startMonitoring()
-        startCloudListeners()
+        if (cloudRepo != null) {
+            viewModelScope.launch { flushPendingCloudSync() }
+            startCloudListeners(cloudRepo)
+        }
         viewModelScope.launch {
             prefsRepo.settings.collect { settings ->
                 audioEngine.setVolumeSafetyLock(settings.volumeSafetyLock)
@@ -170,37 +188,186 @@ class HendzfreeViewModel(
         }
     }
 
-    private fun startCloudListeners() {
+    private fun startCloudListeners(repo: HendzfreeCloudRepository) {
         viewModelScope.launch {
-            cloudRepo.observeIdentifiedDevices(currentUserId)
-                .catch { handleStreamError("identified_devices", it) }
-                .collect { items -> if (items.isNotEmpty()) dao.upsertIdentifiedDevices(items) }
+            repo.observeIdentifiedDevices(currentUserId)
+                .catch { handleStreamError(COL_IDENTIFIED_DEVICES, it) }
+                .collect { items ->
+                    reconcileCollectionSnapshot(
+                        collection = COL_IDENTIFIED_DEVICES,
+                        cloudIds = items.map { it.id }.toSet(),
+                        applyUpserts = { pendingUpserts, pendingDeletes ->
+                            val toUpsert = items.filter { it.id !in pendingDeletes && it.id !in pendingUpserts }
+                            if (toUpsert.isNotEmpty()) dao.upsertIdentifiedDevices(toUpsert)
+                        },
+                        deleteLocalById = { id -> dao.deleteIdentifiedDevice(id) }
+                    )
+                }
         }
         viewModelScope.launch {
-            cloudRepo.observeDiagnosticReports(currentUserId)
-                .catch { handleStreamError("diagnostic_reports", it) }
-                .collect { items -> if (items.isNotEmpty()) dao.upsertDiagnosticReports(items) }
+            repo.observeDiagnosticReports(currentUserId)
+                .catch { handleStreamError(COL_DIAGNOSTIC_REPORTS, it) }
+                .collect { items ->
+                    reconcileCollectionSnapshot(
+                        collection = COL_DIAGNOSTIC_REPORTS,
+                        cloudIds = items.map { it.id }.toSet(),
+                        applyUpserts = { pendingUpserts, pendingDeletes ->
+                            val toUpsert = items.filter { it.id !in pendingDeletes && it.id !in pendingUpserts }
+                            if (toUpsert.isNotEmpty()) dao.upsertDiagnosticReports(toUpsert)
+                        },
+                        deleteLocalById = { id -> dao.deleteDiagnosticReport(id) }
+                    )
+                }
         }
         viewModelScope.launch {
-            cloudRepo.observeBatterySamples(currentUserId)
-                .catch { handleStreamError("battery_samples", it) }
-                .collect { items -> if (items.isNotEmpty()) dao.upsertBatterySamples(items) }
+            repo.observeBatterySamples(currentUserId)
+                .catch { handleStreamError(COL_BATTERY_SAMPLES, it) }
+                .collect { items ->
+                    reconcileCollectionSnapshot(
+                        collection = COL_BATTERY_SAMPLES,
+                        cloudIds = items.map { it.id }.toSet(),
+                        applyUpserts = { pendingUpserts, pendingDeletes ->
+                            val toUpsert = items.filter { it.id !in pendingDeletes && it.id !in pendingUpserts }
+                            if (toUpsert.isNotEmpty()) dao.upsertBatterySamples(toUpsert)
+                        },
+                        deleteLocalById = { id -> dao.deleteBatterySample(id) }
+                    )
+                }
         }
         viewModelScope.launch {
-            cloudRepo.observeFrequencyPresets(currentUserId)
-                .catch { handleStreamError("frequency_presets", it) }
-                .collect { items -> if (items.isNotEmpty()) dao.upsertFrequencyPresets(items) }
+            repo.observeFrequencyPresets(currentUserId)
+                .catch { handleStreamError(COL_FREQUENCY_PRESETS, it) }
+                .collect { items ->
+                    reconcileCollectionSnapshot(
+                        collection = COL_FREQUENCY_PRESETS,
+                        cloudIds = items.map { it.id }.toSet(),
+                        applyUpserts = { pendingUpserts, pendingDeletes ->
+                            val toUpsert = items.filter { it.id !in pendingDeletes && it.id !in pendingUpserts && !it.builtIn }
+                            if (toUpsert.isNotEmpty()) dao.upsertFrequencyPresets(toUpsert)
+                        },
+                        deleteLocalById = { id -> dao.deleteCustomPreset(id) }
+                    )
+                }
         }
     }
 
+    private suspend fun reconcileCollectionSnapshot(
+        collection: String,
+        cloudIds: Set<String>,
+        applyUpserts: suspend (pendingUpserts: Set<String>, pendingDeletes: Set<String>) -> Unit,
+        deleteLocalById: suspend (String) -> Unit
+    ) {
+        val pendingOps = dao.getPendingSyncOpsForCollection(currentUserId, collection)
+        val pendingDeletes = pendingOps.filter { it.operation == OP_DELETE }.map { it.docId }.toSet()
+        val pendingUpserts = pendingOps.filter { it.operation == OP_UPSERT }.map { it.docId }.toSet()
+
+        applyUpserts(pendingUpserts, pendingDeletes)
+
+        val previousCloudIds = lastSeenCloudIds[collection]
+        if (previousCloudIds != null) {
+            val removedInCloud = (previousCloudIds - cloudIds) - pendingUpserts
+            removedInCloud.forEach { deleteLocalById(it) }
+        }
+        lastSeenCloudIds[collection] = cloudIds
+
+        if (pendingOps.isNotEmpty()) {
+            viewModelScope.launch { flushPendingCloudSync() }
+        }
+    }
+
+    suspend fun flushPendingCloudSync() {
+        val repo = cloudRepo ?: return
+        syncMutex.withLock {
+            val ops = dao.getPendingSyncOps(currentUserId)
+            for (op in ops) {
+                val res = when (op.collection) {
+                    COL_IDENTIFIED_DEVICES -> when (op.operation) {
+                        OP_UPSERT -> dao.getIdentifiedDeviceById(op.docId)?.let { repo.saveIdentifiedDevice(it) } ?: Result.success(Unit)
+                        OP_DELETE -> repo.deleteIdentifiedDevice(op.docId)
+                        else -> Result.success(Unit)
+                    }
+                    COL_DIAGNOSTIC_REPORTS -> when (op.operation) {
+                        OP_UPSERT -> dao.getDiagnosticReportById(op.docId)?.let { repo.saveDiagnosticReport(it) } ?: Result.success(Unit)
+                        else -> Result.success(Unit)
+                    }
+                    COL_BATTERY_SAMPLES -> when (op.operation) {
+                        OP_UPSERT -> dao.getBatterySampleById(op.docId)?.let { repo.saveBatterySample(it) } ?: Result.success(Unit)
+                        else -> Result.success(Unit)
+                    }
+                    COL_FREQUENCY_PRESETS -> when (op.operation) {
+                        OP_UPSERT -> dao.getFrequencyPresetById(op.docId)?.let { repo.saveFrequencyPreset(it) } ?: Result.success(Unit)
+                        OP_DELETE -> repo.deleteFrequencyPreset(op.docId)
+                        else -> Result.success(Unit)
+                    }
+                    else -> Result.success(Unit)
+                }
+                if (res.isSuccess) {
+                    dao.deletePendingSyncOp(op.userId, op.collection, op.docId)
+                } else {
+                    val err = res.exceptionOrNull()
+                    if (err != null && extractFirestoreException(err)?.code == FirebaseFirestoreException.Code.UNAVAILABLE) {
+                        // Offline: retain pending outbox items and stop retrying in a tight loop.
+                        break
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun syncUpsertWithOutbox(
+        collection: String,
+        docId: String,
+        cloudAction: suspend (HendzfreeCloudRepository) -> Result<Unit>
+    ) {
+        val repo = cloudRepo ?: return
+        val op = PendingSyncOpEntity(
+            userId = currentUserId,
+            collection = collection,
+            docId = docId,
+            operation = OP_UPSERT,
+            createdAtMs = System.currentTimeMillis()
+        )
+        dao.upsertPendingSyncOp(op)
+        val res = cloudAction(repo)
+        if (res.isSuccess) {
+            dao.deletePendingSyncOp(currentUserId, collection, docId)
+        } else {
+            res.exceptionOrNull()?.let { reportCloudError(it) }
+        }
+    }
+
+    private suspend fun syncDeleteWithOutbox(
+        collection: String,
+        docId: String,
+        cloudAction: suspend (HendzfreeCloudRepository) -> Result<Unit>
+    ) {
+        val repo = cloudRepo ?: return
+        val op = PendingSyncOpEntity(
+            userId = currentUserId,
+            collection = collection,
+            docId = docId,
+            operation = OP_DELETE,
+            createdAtMs = System.currentTimeMillis()
+        )
+        dao.upsertPendingSyncOp(op)
+        val res = cloudAction(repo)
+        if (res.isSuccess) {
+            dao.deletePendingSyncOp(currentUserId, collection, docId)
+        } else {
+            res.exceptionOrNull()?.let { reportCloudError(it) }
+        }
+    }
+
+    private fun reportCloudError(error: Throwable) {
+        _cloudSyncError.value = classifyFirestoreUserMessage(error)
+    }
+
     private fun handleStreamError(collection: String, error: Throwable) {
-        val firestoreError = generateSequence(error) { it.cause }
-            .filterIsInstance<FirebaseFirestoreException>()
-            .firstOrNull()
+        val firestoreError = extractFirestoreException(error)
         if (firestoreError == null && error is CancellationException) throw error
         val rootError = firestoreError ?: error
         Log.w(TAG, "Cloud sync stream error on $collection", rootError)
-        _cloudSyncError.value = rootError.localizedMessage ?: "Cloud sync interrupted ($collection)."
+        _cloudSyncError.value = classifyFirestoreUserMessage(rootError)
     }
 
     fun dismissSyncError() {
@@ -318,7 +485,9 @@ class HendzfreeViewModel(
     }
 
     fun saveCurrentIdentificationToLocker() {
+        if (_deviceSavedFlag.value) return
         val current = (_identificationState.value as? AiTaskState.Success)?.data ?: return
+        _deviceSavedFlag.value = true
         viewModelScope.launch {
             val entity = IdentifiedDeviceEntity(
                 id = "dev_${UUID.randomUUID().toString().take(12)}",
@@ -343,10 +512,8 @@ class HendzfreeViewModel(
                 createdAtMs = System.currentTimeMillis()
             )
             dao.upsertIdentifiedDevice(entity)
-            _deviceSavedFlag.value = true
-            val res = cloudRepo.saveIdentifiedDevice(entity)
-            if (res.isFailure) {
-                _cloudSyncError.value = res.exceptionOrNull()?.localizedMessage ?: "Failed to sync device to cloud."
+            syncUpsertWithOutbox(COL_IDENTIFIED_DEVICES, entity.id) { repo ->
+                repo.saveIdentifiedDevice(entity)
             }
         }
     }
@@ -354,9 +521,8 @@ class HendzfreeViewModel(
     fun deleteIdentifiedDevice(deviceId: String) {
         viewModelScope.launch {
             dao.deleteIdentifiedDevice(deviceId)
-            val res = cloudRepo.deleteIdentifiedDevice(deviceId)
-            if (res.isFailure) {
-                _cloudSyncError.value = res.exceptionOrNull()?.localizedMessage
+            syncDeleteWithOutbox(COL_IDENTIFIED_DEVICES, deviceId) { repo ->
+                repo.deleteIdentifiedDevice(deviceId)
             }
         }
     }
@@ -418,9 +584,8 @@ class HendzfreeViewModel(
                 timestampMs = System.currentTimeMillis()
             )
             dao.upsertBatterySample(sample)
-            val res = cloudRepo.saveBatterySample(sample)
-            if (res.isFailure) {
-                _cloudSyncError.value = res.exceptionOrNull()?.localizedMessage
+            syncUpsertWithOutbox(COL_BATTERY_SAMPLES, sample.id) { repo ->
+                repo.saveBatterySample(sample)
             }
         }
     }
@@ -539,9 +704,8 @@ class HendzfreeViewModel(
                 val summary = HeisAiEngine.analyzeDiagnosticReport(report, userSettings.value.language.code)
                 val finalReport = report.copy(aiSummary = summary)
                 dao.upsertDiagnosticReport(finalReport)
-                val res = cloudRepo.saveDiagnosticReport(finalReport)
-                if (res.isFailure) {
-                    _cloudSyncError.value = res.exceptionOrNull()?.localizedMessage
+                syncUpsertWithOutbox(COL_DIAGNOSTIC_REPORTS, finalReport.id) { repo ->
+                    repo.saveDiagnosticReport(finalReport)
                 }
                 _labAiAdviceState.value = AiTaskState.Success(summary)
             } catch (e: CancellationException) {
@@ -549,7 +713,9 @@ class HendzfreeViewModel(
             } catch (e: Exception) {
                 Log.e(TAG, "Diagnostic analysis failed", e)
                 dao.upsertDiagnosticReport(report)
-                cloudRepo.saveDiagnosticReport(report)
+                syncUpsertWithOutbox(COL_DIAGNOSTIC_REPORTS, report.id) { repo ->
+                    repo.saveDiagnosticReport(report)
+                }
                 _labAiAdviceState.value = AiTaskState.Error(e.localizedMessage ?: "AI diagnostic analysis failed.")
             }
         }
@@ -638,9 +804,8 @@ class HendzfreeViewModel(
         )
         viewModelScope.launch {
             dao.upsertFrequencyPreset(preset)
-            val res = cloudRepo.saveFrequencyPreset(preset)
-            if (res.isFailure) {
-                _cloudSyncError.value = res.exceptionOrNull()?.localizedMessage
+            syncUpsertWithOutbox(COL_FREQUENCY_PRESETS, preset.id) { repo ->
+                repo.saveFrequencyPreset(preset)
             }
         }
     }
@@ -648,7 +813,9 @@ class HendzfreeViewModel(
     fun deleteCustomPreset(presetId: String) {
         viewModelScope.launch {
             dao.deleteCustomPreset(presetId)
-            cloudRepo.deleteFrequencyPreset(presetId)
+            syncDeleteWithOutbox(COL_FREQUENCY_PRESETS, presetId) { repo ->
+                repo.deleteFrequencyPreset(presetId)
+            }
         }
     }
 

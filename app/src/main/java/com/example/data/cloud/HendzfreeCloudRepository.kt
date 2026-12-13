@@ -4,25 +4,25 @@ import com.example.data.local.BatterySampleEntity
 import com.example.data.local.DiagnosticReportEntity
 import com.example.data.local.FrequencyPresetEntity
 import com.example.data.local.IdentifiedDeviceEntity
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
 class HendzfreeCloudRepository(
     private val db: FirebaseFirestore,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val auth: FirebaseAuth
 ) {
     private fun requireUserId(): String {
         return auth.currentUser?.uid?.takeIf { it.isNotBlank() }
@@ -31,6 +31,24 @@ class HendzfreeCloudRepository(
 
     private fun safeId(rawId: String): String =
         rawId.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(120).ifBlank { "item_${System.currentTimeMillis()}" }
+
+    private suspend fun documentExists(docRef: DocumentReference): Boolean {
+        val cachedExists = try {
+            docRef.get(Source.CACHE).await().exists()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+        if (cachedExists) return true
+        return try {
+            docRef.get(Source.SERVER).await().exists()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     fun observeIdentifiedDevices(userId: String): Flow<List<IdentifiedDeviceEntity>> = flow {
         require(userId.isNotBlank()) { "userId must not be blank" }
@@ -63,7 +81,7 @@ class HendzfreeCloudRepository(
                             authenticityScore = cloud.authenticityScore.toInt(),
                             authenticityVerdict = cloud.authenticityVerdict,
                             summary = cloud.summary,
-                            createdAtMs = cloud.createdAt?.toDate()?.time ?: System.currentTimeMillis()
+                            createdAtMs = cloud.createdAt?.toDate()?.time ?: 0L
                         )
                     }
                 }
@@ -103,7 +121,7 @@ class HendzfreeCloudRepository(
                             batteryPercent = cloud.batteryPercent?.toInt(),
                             ipRatingOfficial = cloud.ipRatingOfficial,
                             aiSummary = cloud.aiSummary,
-                            createdAtMs = cloud.createdAt?.toDate()?.time ?: System.currentTimeMillis()
+                            createdAtMs = cloud.createdAt?.toDate()?.time ?: 0L
                         )
                     }
                 }
@@ -182,7 +200,7 @@ class HendzfreeCloudRepository(
                             voiceEnhanceMb = cloud.voiceEnhanceMb.toInt(),
                             gamingProfileId = cloud.gamingProfileId,
                             builtIn = false,
-                            createdAtMs = cloud.createdAt?.toDate()?.time ?: System.currentTimeMillis()
+                            createdAtMs = cloud.createdAt?.toDate()?.time ?: 0L
                         )
                     }
                 }
@@ -203,12 +221,13 @@ class HendzfreeCloudRepository(
     suspend fun saveIdentifiedDevice(device: IdentifiedDeviceEntity): Result<Unit> {
         val docId = safeId(device.id)
         var docPath = "users/unauthenticated/identified_devices/$docId"
+        var opType = OperationType.CREATE
         return try {
             val uid = requireUserId()
             val docRef = db.collection("users").document(uid).collection("identified_devices").document(docId)
             docPath = docRef.path
-            val payload = mapOf(
-                "userId" to uid,
+
+            val mutableFields = mapOf<String, Any>(
                 "manufacturer" to device.manufacturer.take(120),
                 "model" to device.model.take(160),
                 "productFamily" to device.productFamily.take(120),
@@ -227,15 +246,24 @@ class HendzfreeCloudRepository(
                 "authenticityScore" to device.authenticityScore.coerceIn(0, 100).toLong(),
                 "authenticityVerdict" to device.authenticityVerdict.take(400),
                 "summary" to device.summary.take(1000),
-                "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
-            docRef.set(payload).await()
+
+            if (documentExists(docRef)) {
+                opType = OperationType.UPDATE
+                docRef.update(mutableFields).await()
+            } else {
+                val createPayload = mutableFields + mapOf(
+                    "userId" to uid,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                docRef.set(createPayload).await()
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.CREATE, docPath)
+            handleFirestoreError(e, opType, docPath)
             Result.failure(e)
         }
     }
@@ -260,12 +288,13 @@ class HendzfreeCloudRepository(
     suspend fun saveDiagnosticReport(report: DiagnosticReportEntity): Result<Unit> {
         val docId = safeId(report.id)
         var docPath = "users/unauthenticated/diagnostic_reports/$docId"
+        var opType = OperationType.CREATE
         return try {
             val uid = requireUserId()
             val docRef = db.collection("users").document(uid).collection("diagnostic_reports").document(docId)
             docPath = docRef.path
-            val payload = mapOf<String, Any?>(
-                "userId" to uid,
+
+            val baseFields = mapOf<String, Any?>(
                 "deviceName" to report.deviceName.ifBlank { "Audio Device" }.take(160),
                 "leftChannelOk" to report.leftChannelOk,
                 "rightChannelOk" to report.rightChannelOk,
@@ -275,15 +304,25 @@ class HendzfreeCloudRepository(
                 "batteryPercent" to report.batteryPercent?.toLong(),
                 "ipRatingOfficial" to report.ipRatingOfficial.take(160),
                 "aiSummary" to report.aiSummary.take(2000),
-                "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
-            ).filterValues { it != null }
-            docRef.set(payload).await()
+            )
+
+            if (documentExists(docRef)) {
+                opType = OperationType.UPDATE
+                val updatePayload = baseFields.mapValues { (_, v) -> v ?: FieldValue.delete() }
+                docRef.update(updatePayload).await()
+            } else {
+                val createPayload = baseFields.filterValues { it != null } + mapOf(
+                    "userId" to uid,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                docRef.set(createPayload).await()
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.CREATE, docPath)
+            handleFirestoreError(e, opType, docPath)
             Result.failure(e)
         }
     }
@@ -295,12 +334,17 @@ class HendzfreeCloudRepository(
             val uid = requireUserId()
             val docRef = db.collection("users").document(uid).collection("battery_samples").document(docId)
             docPath = docRef.path
+            // Battery telemetry samples are immutable in firestore.rules (allow update: if false).
+            // Skip duplicate writes idempotently if the sample already exists.
+            if (documentExists(docRef)) {
+                return Result.success(Unit)
+            }
             val payload = mapOf(
                 "userId" to uid,
-                "deviceName" to sample.deviceName.take(160),
+                "deviceName" to sample.deviceName.ifBlank { "Audio Device" }.take(160),
                 "deviceAddress" to sample.deviceAddress.take(64),
                 "batteryPercent" to sample.batteryPercent.coerceIn(0, 100).toLong(),
-                "recordedAtMs" to sample.timestampMs,
+                "recordedAtMs" to sample.timestampMs.coerceAtLeast(1L),
                 "createdAt" to FieldValue.serverTimestamp()
             )
             docRef.set(payload).await()
@@ -316,13 +360,14 @@ class HendzfreeCloudRepository(
     suspend fun saveFrequencyPreset(preset: FrequencyPresetEntity): Result<Unit> {
         val docId = safeId(preset.id)
         var docPath = "users/unauthenticated/frequency_presets/$docId"
+        var opType = OperationType.CREATE
         return try {
             val uid = requireUserId()
             val docRef = db.collection("users").document(uid).collection("frequency_presets").document(docId)
             docPath = docRef.path
-            val payload = mapOf<String, Any?>(
-                "userId" to uid,
-                "name" to preset.name.take(100),
+
+            val baseFields = mapOf<String, Any?>(
+                "name" to preset.name.ifBlank { "Custom Preset" }.take(100),
                 "frequencyHz" to preset.frequencyHz.toDouble().coerceIn(20.0, 20000.0),
                 "waveformName" to preset.waveformName.take(32),
                 "balance" to preset.balance.toDouble().coerceIn(-1.0, 1.0),
@@ -335,15 +380,25 @@ class HendzfreeCloudRepository(
                 "bassBoostStrength" to preset.bassBoostStrength.coerceIn(0, 1000).toLong(),
                 "voiceEnhanceMb" to preset.voiceEnhanceMb.coerceIn(0, 1500).toLong(),
                 "gamingProfileId" to preset.gamingProfileId?.take(64),
-                "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
-            ).filterValues { it != null }
-            docRef.set(payload).await()
+            )
+
+            if (documentExists(docRef)) {
+                opType = OperationType.UPDATE
+                val updatePayload = baseFields.mapValues { (_, v) -> v ?: FieldValue.delete() }
+                docRef.update(updatePayload).await()
+            } else {
+                val createPayload = baseFields.filterValues { it != null } + mapOf(
+                    "userId" to uid,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                docRef.set(createPayload).await()
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.CREATE, docPath)
+            handleFirestoreError(e, opType, docPath)
             Result.failure(e)
         }
     }

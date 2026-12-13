@@ -22,8 +22,11 @@ fun handleFirestoreError(exception: Throwable, operationType: OperationType, pat
         ?: causes.firstOrNull { it !is CancellationException }
         ?: exception
 
-    val auth = FirebaseAuth.getInstance()
-    val currentUser = auth.currentUser
+    val currentUser = try {
+        FirebaseAuth.getInstance().currentUser
+    } catch (_: Exception) {
+        null
+    }
 
     val providerInfoList = currentUser?.providerData?.map { provider ->
         JSONObject().apply {
@@ -50,4 +53,34 @@ fun handleFirestoreError(exception: Throwable, operationType: OperationType, pat
     val jsonString = errorInfoJson.toString()
     Log.e("FirestoreError", "Firestore Error: $jsonString")
     return jsonString
+}
+
+fun extractFirestoreException(error: Throwable): FirebaseFirestoreException? =
+    generateSequence(error) { it.cause }
+        .filterIsInstance<FirebaseFirestoreException>()
+        .firstOrNull()
+
+fun classifyFirestoreUserMessage(error: Throwable): String {
+    val firestoreError = extractFirestoreException(error)
+    val rawMessage = firestoreError?.message ?: error.message.orEmpty()
+
+    if ("Quota exceeded" in rawMessage) {
+        return "Cloud Firestore daily free-tier quota exceeded. Changes remain saved in local Room storage; quota resets tomorrow."
+    }
+
+    return when (firestoreError?.code) {
+        FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+            "Cloud sync permission denied. Please verify your Google Sign-In session."
+        FirebaseFirestoreException.Code.UNAVAILABLE ->
+            "Offline — changes saved locally and queued for automatic cloud sync."
+        FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
+            "Cloud sync timed out — changes saved locally and will retry automatically."
+        FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+            "Session expired. Please sign in with Google again to sync."
+        FirebaseFirestoreException.Code.RESOURCE_EXHAUSTED ->
+            "Cloud quota limit reached. Local Room storage remains active."
+        else -> firestoreError?.localizedMessage
+            ?: error.localizedMessage
+            ?: "Cloud sync temporarily unavailable; changes saved locally."
+    }
 }

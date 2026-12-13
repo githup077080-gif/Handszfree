@@ -17,9 +17,10 @@ import kotlinx.coroutines.launch
         BatterySampleEntity::class,
         FrequencyPresetEntity::class,
         BluetoothDeviceHistoryEntity::class,
-        BluetoothTelemetryEntity::class
+        BluetoothTelemetryEntity::class,
+        PendingSyncOpEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class HendzfreeDatabase : RoomDatabase() {
@@ -66,6 +67,23 @@ abstract class HendzfreeDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS pending_sync_ops (
+                        userId TEXT NOT NULL,
+                        collection TEXT NOT NULL,
+                        docId TEXT NOT NULL,
+                        operation TEXT NOT NULL,
+                        createdAtMs INTEGER NOT NULL,
+                        PRIMARY KEY(userId, collection, docId)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): HendzfreeDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: buildDatabase(context.applicationContext).also { INSTANCE = it }
@@ -78,7 +96,7 @@ abstract class HendzfreeDatabase : RoomDatabase() {
                 HendzfreeDatabase::class.java,
                 "hendzfree_heis.db"
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)

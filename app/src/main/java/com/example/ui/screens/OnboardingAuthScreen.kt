@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,7 +62,9 @@ fun OnboardingAuthScreen(
     themeMode: AppThemeMode,
     onToggleLanguage: () -> Unit,
     onToggleTheme: () -> Unit,
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    firebaseAvailable: Boolean = true,
+    onContinueLocalOnly: (() -> Unit)? = null
 ) {
     val s = LocalHeisStrings.current
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -174,6 +177,23 @@ fun OnboardingAuthScreen(
                 description = s.feature3Desc
             )
 
+            if (!firebaseAvailable) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("firebase_unavailable_banner")
+                ) {
+                    Text(
+                        text = s.firebaseUnavailableNotice,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
+            }
+
             AnimatedVisibility(visible = !errorMessage.isNullOrBlank()) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
@@ -198,6 +218,18 @@ fun OnboardingAuthScreen(
                 },
                 onAuthError = { msg -> errorMessage = msg }
             )
+
+            if (!firebaseAvailable && onContinueLocalOnly != null) {
+                OutlinedButton(
+                    onClick = onContinueLocalOnly,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .testTag("continue_local_mode_button")
+                ) {
+                    Text(text = s.continueLocalMode, style = MaterialTheme.typography.labelLarge)
+                }
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
         }

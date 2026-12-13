@@ -8,8 +8,11 @@ import com.example.data.local.DiagnosticReportEntity
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.ContentBlockedException
+import com.google.firebase.ai.type.FirebaseAIException
 import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
+import com.google.firebase.ai.type.ResponseStoppedException
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.ThinkingLevel
@@ -22,7 +25,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
+import java.io.IOException
 import kotlin.math.log10
 import kotlin.math.sqrt
 
@@ -182,7 +187,7 @@ object HeisAiEngine {
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
-        if (e is RequestTimeoutException || e is QuotaExceededException) return true
+        if (e is RequestTimeoutException || e is QuotaExceededException || e is IOException) return true
         if (e is ServerException) {
             val message = e.message.orEmpty().lowercase()
             if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
@@ -194,23 +199,78 @@ object HeisAiEngine {
         return false
     }
 
+    internal fun mapAiExceptionMessage(e: Throwable): String {
+        val raw = e.message.orEmpty().lowercase()
+        val causeIo = generateSequence(e) { it.cause }.any { it is IOException }
+        return when {
+            e is IllegalStateException && ("firebaseapp" in raw || "not initialized" in raw) ->
+                "HEIS AI is unavailable because Firebase is not configured in this build."
+            e is QuotaExceededException || "quota" in raw || "429" in raw ->
+                "AI service quota or rate limit reached. Please wait a moment and try again."
+            e is RequestTimeoutException || e is TimeoutCancellationException ->
+                "AI analysis timed out. Check your connection and retry."
+            e is ContentBlockedException ->
+                "AI request was blocked by safety filters. Please try a different image or description."
+            e is ResponseStoppedException ->
+                "AI response ended early before completing. Please retry."
+            e is JSONException ->
+                "HEIS AI returned malformed structured data. Please retry."
+            e is ServerException && ("app check" in raw || "401" in raw || "403" in raw) ->
+                "Firebase App Check verification failed for AI Logic. Verify App Check debug token or reCAPTCHA configuration."
+            e is FirebaseAIException && ("network" in raw || "unable to resolve" in raw) ->
+                "Network unavailable. Connect to the internet to run HEIS Cloud AI analysis."
+            causeIo ->
+                "Network connection failed while reaching Firebase AI. Check internet connectivity and retry."
+            e is FirebaseAIException ->
+                e.localizedMessage ?: "Firebase AI Logic request failed."
+            else ->
+                e.localizedMessage ?: "AI analysis failed."
+        }
+    }
+
+    internal fun parseJsonObjectSafe(rawText: String): JSONObject {
+        val cleaned = rawText.trim()
+            .removePrefix("```json")
+            .removePrefix("```JSON")
+            .removePrefix("```")
+            .removeSuffix("```")
+            .trim()
+        if (cleaned.isBlank()) {
+            throw IllegalStateException("HEIS AI returned an empty response.")
+        }
+        return try {
+            JSONObject(cleaned)
+        } catch (e: JSONException) {
+            throw IllegalStateException("HEIS AI returned malformed structured data.", e)
+        }
+    }
+
     private suspend fun <T> runWithFallback(
-        primary: GenerativeModel,
-        fallback: GenerativeModel,
+        primaryProvider: () -> GenerativeModel,
+        fallbackProvider: () -> GenerativeModel,
         block: suspend (GenerativeModel) -> T
     ): T {
-        try {
-            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
-        } catch (e: TimeoutCancellationException) {
-            currentCoroutineContext().ensureActive()
-            Log.w(TAG, "Primary model timed out; falling back", e)
+        return try {
+            try {
+                withTimeout(PRIMARY_TIMEOUT_MS) { block(primaryProvider()) }
+            } catch (e: TimeoutCancellationException) {
+                currentCoroutineContext().ensureActive()
+                Log.w(TAG, "Primary model timed out; falling back", e)
+                withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackProvider()) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!isTransientAiFailure(e)) throw e
+                Log.w(TAG, "Primary model transient failure; falling back", e)
+                withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackProvider()) }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!isTransientAiFailure(e)) throw e
-            Log.w(TAG, "Primary model transient failure; falling back", e)
+            val friendly = mapAiExceptionMessage(e)
+            Log.e(TAG, "Firebase AI execution failed: $friendly", e)
+            throw IllegalStateException(friendly, e)
         }
-        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
     }
 
     /**
@@ -262,7 +322,7 @@ object HeisAiEngine {
             )
         }
 
-        val jsonText = runWithFallback(primaryIdModel, fallbackIdModel) { model ->
+        val jsonText = runWithFallback({ primaryIdModel }, { fallbackIdModel }) { model ->
             val sb = StringBuilder()
             model.generateContentStream(prompt).collect { chunk ->
                 sb.append(chunk.text.orEmpty())
@@ -270,11 +330,7 @@ object HeisAiEngine {
             sb.toString()
         }
 
-        if (jsonText.isBlank()) {
-            throw IllegalStateException("HEIS AI returned an empty response.")
-        }
-
-        val json = JSONObject(jsonText)
+        val json = parseJsonObjectSafe(jsonText)
         val aiManufacturer = json.optString("manufacturer", "Unknown")
         val aiModel = json.optString("model", "Unknown Earbuds")
         val aiFamily = json.optString("productFamily", "Generic")
@@ -377,12 +433,12 @@ object HeisAiEngine {
             Never fabricate an IP rating.
         """.trimIndent()
 
-        val jsonText = runWithFallback(primaryIpModel, fallbackIpModel) { model ->
+        val jsonText = runWithFallback({ primaryIpModel }, { fallbackIpModel }) { model ->
             val sb = StringBuilder()
             model.generateContentStream(prompt).collect { sb.append(it.text.orEmpty()) }
             sb.toString()
         }
-        val json = JSONObject(jsonText)
+        val json = parseJsonObjectSafe(jsonText)
         return Triple(
             json.optString("officialIpRating", "Unknown / Unverified"),
             json.optBoolean("isVerified", false),
@@ -412,7 +468,7 @@ object HeisAiEngine {
             $langInstruction
         """.trimIndent()
 
-        return runWithFallback(primaryTextModel, fallbackTextModel) { model ->
+        return runWithFallback({ primaryTextModel }, { fallbackTextModel }) { model ->
             val sb = StringBuilder()
             model.generateContentStream(prompt).collect { sb.append(it.text.orEmpty()) }
             sb.toString().ifBlank { "No diagnostic summary generated." }
@@ -434,12 +490,12 @@ object HeisAiEngine {
             Device B ($deviceBName): $deviceBSummary
         """.trimIndent()
 
-        val jsonText = runWithFallback(primaryCompareModel, fallbackCompareModel) { model ->
+        val jsonText = runWithFallback({ primaryCompareModel }, { fallbackCompareModel }) { model ->
             val sb = StringBuilder()
             model.generateContentStream(prompt).collect { sb.append(it.text.orEmpty()) }
             sb.toString()
         }
-        val json = JSONObject(jsonText)
+        val json = parseJsonObjectSafe(jsonText)
         return ComparisonResult(
             deviceAName = deviceAName,
             deviceBName = deviceBName,

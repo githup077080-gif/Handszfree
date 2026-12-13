@@ -6,11 +6,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +17,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -78,6 +75,7 @@ import com.example.audio.PrecisionAudioEngine
 import com.example.auth.attemptAutoSignIn
 import com.example.auth.signOut
 import com.example.bluetooth.BluetoothManager
+import com.example.data.cloud.FirebaseRuntime
 import com.example.data.cloud.HendzfreeCloudRepository
 import com.example.data.local.HendzfreeDatabase
 import com.example.data.prefs.UserPreferencesRepository
@@ -94,16 +92,15 @@ import com.example.ui.screens.DiagnosticLabScreen
 import com.example.ui.screens.FrequencyStudioScreen
 import com.example.ui.screens.OnboardingAuthScreen
 import com.example.ui.theme.HendzfreeTheme
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 
 const val ROUTE_HUB = "hub"
 const val ROUTE_IDENTIFY = "identify"
 const val ROUTE_LAB = "lab"
 const val ROUTE_STUDIO = "studio"
+
+private const val LOCAL_FALLBACK_UID = "local_device_user"
 
 private data class HeisNavDestination(
     val route: String,
@@ -113,8 +110,8 @@ private data class HeisNavDestination(
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        configureAppCheck(this, intent)
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
 
         setContent {
@@ -124,10 +121,17 @@ class MainActivity : ComponentActivity() {
             val bluetoothManager = remember { BluetoothManager(appContext, dao) }
             val audioEngine = remember { PrecisionAudioEngine() }
             val micLabEngine = remember { MicrophoneLabEngine(appContext) }
-            val firestoreDb = remember {
-                FirebaseFirestore.getInstance(appContext.getString(R.string.firestore_database_id))
+
+            val firebaseAvailable = remember { FirebaseRuntime.isAvailable(appContext) }
+            val firebaseAuth = remember(firebaseAvailable) { FirebaseRuntime.getAuthOrNull(appContext) }
+            val firestoreDb = remember(firebaseAvailable) { FirebaseRuntime.getFirestoreOrNull(appContext) }
+            val cloudRepo = remember(firestoreDb, firebaseAuth) {
+                if (firestoreDb != null && firebaseAuth != null) {
+                    HendzfreeCloudRepository(firestoreDb, firebaseAuth)
+                } else {
+                    null
+                }
             }
-            val cloudRepo = remember { HendzfreeCloudRepository(firestoreDb, Firebase.auth) }
 
             val settings by prefsRepo.settings.collectAsStateWithLifecycle(initialValue = UserSettings())
             val isDark = settings.themeMode == AppThemeMode.DARK
@@ -136,24 +140,31 @@ class MainActivity : ComponentActivity() {
             val activityContext = LocalContext.current
             val credentialManager = remember(activityContext) { CredentialManager.create(activityContext) }
 
-            var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+            var currentUser by remember(firebaseAuth) { mutableStateOf(firebaseAuth?.currentUser) }
+            var localOfflineMode by remember { mutableStateOf(false) }
 
-            DisposableEffect(Unit) {
-                val listener = FirebaseAuth.AuthStateListener { auth ->
-                    currentUser = auth.currentUser
+            DisposableEffect(firebaseAuth) {
+                if (firebaseAuth == null) {
+                    onDispose { }
+                } else {
+                    val listener = FirebaseAuth.AuthStateListener { auth ->
+                        currentUser = auth.currentUser
+                    }
+                    firebaseAuth.addAuthStateListener(listener)
+                    onDispose { firebaseAuth.removeAuthStateListener(listener) }
                 }
-                Firebase.auth.addAuthStateListener(listener)
-                onDispose { Firebase.auth.removeAuthStateListener(listener) }
             }
 
-            LaunchedEffect(Unit) {
-                attemptAutoSignIn(
-                    context = activityContext,
-                    credentialManager = credentialManager,
-                    onAuthSuccess = { currentUser = Firebase.auth.currentUser },
-                    onUnauthenticated = {},
-                    scope = rootScope
-                )
+            LaunchedEffect(firebaseAuth) {
+                if (firebaseAuth != null) {
+                    attemptAutoSignIn(
+                        context = activityContext,
+                        credentialManager = credentialManager,
+                        onAuthSuccess = { currentUser = firebaseAuth.currentUser },
+                        onUnauthenticated = {},
+                        scope = rootScope
+                    )
+                }
             }
 
             CompositionLocalProvider(
@@ -163,7 +174,7 @@ class MainActivity : ComponentActivity() {
                 HendzfreeTheme(darkTheme = isDark, language = settings.language) {
                     GlassBackdrop(darkTheme = isDark) {
                         val user = currentUser
-                        if (user == null) {
+                        if (user == null && !(localOfflineMode && !firebaseAvailable)) {
                             OnboardingAuthScreen(
                                 language = settings.language,
                                 themeMode = settings.themeMode,
@@ -180,17 +191,24 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                 onAuthSuccess = {
-                                    currentUser = Firebase.auth.currentUser
+                                    currentUser = firebaseAuth?.currentUser
+                                },
+                                firebaseAvailable = firebaseAvailable,
+                                onContinueLocalOnly = if (!firebaseAvailable) {
+                                    { localOfflineMode = true }
+                                } else {
+                                    null
                                 }
                             )
                         } else {
-                            key(user.uid) {
+                            val sessionKey = user?.uid ?: LOCAL_FALLBACK_UID
+                            key(sessionKey) {
                                 val viewModel: HendzfreeViewModel = viewModel(
-                                    key = user.uid,
+                                    key = sessionKey,
                                     factory = viewModelFactory {
                                         initializer {
                                             HendzfreeViewModel(
-                                                currentUserId = user.uid,
+                                                currentUserId = sessionKey,
                                                 dao = dao,
                                                 cloudRepo = cloudRepo,
                                                 bluetoothManager = bluetoothManager,
@@ -207,10 +225,15 @@ class MainActivity : ComponentActivity() {
                                     micLabEngine = micLabEngine,
                                     settings = settings,
                                     onSignOut = {
-                                        signOut(
-                                            credentialManager = credentialManager,
-                                            scope = rootScope
-                                        )
+                                        if (user != null) {
+                                            signOut(
+                                                context = appContext,
+                                                credentialManager = credentialManager,
+                                                scope = rootScope
+                                            )
+                                        } else {
+                                            localOfflineMode = false
+                                        }
                                     }
                                 )
                             }

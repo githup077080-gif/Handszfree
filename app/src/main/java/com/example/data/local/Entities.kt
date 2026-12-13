@@ -98,3 +98,15 @@ data class BluetoothTelemetryEntity(
     val detail: String,
     val timestampMs: Long
 )
+
+@Entity(
+    tableName = "pending_sync_ops",
+    primaryKeys = ["userId", "collection", "docId"]
+)
+data class PendingSyncOpEntity(
+    val userId: String,
+    val collection: String,
+    val docId: String,
+    val operation: String,
+    val createdAtMs: Long
+)
