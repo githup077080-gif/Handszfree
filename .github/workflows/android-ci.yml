@@ -102,24 +102,24 @@ jobs:
       - name: 7. Verify project configuration and Kotlin compilation
         id: compile_check
         run: |
-          ./gradlew help --no-daemon
-          ./gradlew :app:compileDebugKotlin --no-daemon --stacktrace
+          ./gradlew help --no-daemon --console=plain
+          ./gradlew :app:compileDebugKotlin --no-daemon --console=plain
 
       - name: 8. Run unit tests (:app:testDebugUnitTest)
         id: unit_tests
         if: steps.inspect_tasks.outputs.has_unit_tests == 'true'
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
 
       - name: 9. Run Android lint checks (:app:lintDebug)
         id: android_lint
         if: steps.inspect_tasks.outputs.has_lint_debug == 'true'
-        run: ./gradlew :app:lintDebug --no-daemon --stacktrace
+        run: ./gradlew :app:lintDebug --no-daemon --console=plain
 
       - name: 10. Build debug APK (:app:assembleDebug)
         id: build_apk
         if: steps.inspect_tasks.outputs.has_assemble_debug == 'true'
         run: |
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          ./gradlew :app:assembleDebug --no-daemon --console=plain
           ls -lh app/build/outputs/apk/debug/*.apk
 
       - name: 11. Upload debug APK artifact
