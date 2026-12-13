@@ -1,0 +1,47 @@
+<resources>
+    <string name="app_name">Hendzfree System</string>
+    <string name="nav_hub">Hub</string>
+    <string name="nav_identify">Identify</string>
+    <string name="nav_lab">Lab</string>
+    <string name="nav_studio">Studio</string>
+
+    <string name="hub_title">Hendzfree System</string>
+    <string name="hub_subtitle">Acoustic Hardware Command Hub</string>
+    <string name="hub_active_route">Active Audio Route</string>
+    <string name="hub_bluetooth_permission_title">Bluetooth Device Access</string>
+    <string name="hub_bluetooth_permission_desc">Grant Bluetooth Connect permission to inspect paired earbuds, audio profiles, and battery telemetry.</string>
+    <string name="hub_grant_permission">Allow Access</string>
+    <string name="hub_open_bt_settings">Bluetooth Settings</string>
+    <string name="hub_refresh_devices">Refresh</string>
+    <string name="hub_connected_devices">Audio Outputs &amp; Paired Devices</string>
+    <string name="hub_no_bt_title">No Bluetooth Earbuds Connected</string>
+    <string name="hub_no_bt_desc">Pair or connect your earbuds in Android Bluetooth settings, or run diagnostics and frequency tests on your active audio output.</string>
+    <string name="hub_hardware_locker">Saved Hardware Locker</string>
+    <string name="hub_empty_locker">No earbuds identified yet. Use the Identify tab to scan hardware markings or photos with Gemini AI.</string>
+
+    <string name="id_title">AI Hardware Identifier</string>
+    <string name="id_subtitle">Multimodal Earbud &amp; Spec Analyzer</string>
+    <string name="id_pick_photo">Pick Photo</string>
+    <string name="id_take_photo">Camera</string>
+    <string name="id_clear_photo">Remove</string>
+    <string name="id_query_label">Model, FCC ID, Markings, or Symptoms</string>
+    <string name="id_query_placeholder">e.g. A2931, Sony WF-1000XM5, faint hiss in left bud</string>
+    <string name="id_analyze_button">Identify Hardware</string>
+    <string name="id_analyzing">Analyzing acoustic hardware...</string>
+    <string name="id_save_locker">Save to Hub Locker</string>
+    <string name="id_saved_locker">Saved to Locker</string>
+
+    <string name="lab_title">Diagnostic Laboratory</string>
+    <string name="lab_subtitle">Driver, Mic, Isolation &amp; Latency Suite</string>
+    <string name="lab_ai_advise">AI Diagnostic Advisor</string>
+    <string name="lab_history_title">Recent Diagnostic Logs</string>
+    <string name="lab_mic_permission_needed">Microphone permission is required for live ambient noise floor and loopback diagnostics.</string>
+
+    <string name="studio_title">Precision Frequency Studio</string>
+    <string name="studio_subtitle">Real-Time PCM Signal &amp; Sweep Generator</string>
+    <string name="studio_play">Generate Signal</string>
+    <string name="studio_stop">Stop Signal</string>
+    <string name="studio_save_preset">Save Preset</string>
+    <string name="studio_presets_title">Acoustic Calibration Presets</string>
+    <string name="studio_safety_notice">High output level — lower earbud volume before running square waves or high frequencies.</string>
+</resources>
