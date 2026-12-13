@@ -34,19 +34,45 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: 3. Configure Gradle
-        uses: gradle/actions/setup-gradle@v6.4.1
-
-      - name: 4. Validate Gradle wrapper
+      - name: 3. Read pinned Gradle wrapper version
+        id: gradle_meta
         run: |
+          set -euo pipefail
+          test -f ./gradle/wrapper/gradle-wrapper.properties
+          DIST_URL=$(grep -E '^distributionUrl=' ./gradle/wrapper/gradle-wrapper.properties | head -n 1 | cut -d= -f2-)
+          echo "distributionUrl=$DIST_URL"
+          GRADLE_VER=$(echo "$DIST_URL" | sed -nE 's/.*gradle-([0-9]+\.[0-9]+(\.[0-9]+)?)-.*/\1/p')
+          if [ -z "$GRADLE_VER" ]; then
+            echo "Could not parse Gradle version from distributionUrl: $DIST_URL"
+            exit 1
+          fi
+          echo "version=$GRADLE_VER" >> "$GITHUB_OUTPUT"
+          echo "Parsed Gradle version: $GRADLE_VER"
+
+      - name: 4. Configure Gradle
+        uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          gradle-version: ${{ steps.gradle_meta.outputs.version }}
+
+      - name: 5. Validate or bootstrap Gradle wrapper and debug keystore
+        run: |
+          set -euo pipefail
+          if [ ! -f ./gradlew ] || [ ! -f ./gradle/wrapper/gradle-wrapper.jar ]; then
+            echo "Wrapper binary/script missing in checkout; generating wrapper for Gradle ${{ steps.gradle_meta.outputs.version }}..."
+            gradle wrapper --gradle-version "${{ steps.gradle_meta.outputs.version }}" --no-daemon
+          fi
           test -f ./gradlew
           test -f ./gradle/wrapper/gradle-wrapper.properties
           test -f ./gradle/wrapper/gradle-wrapper.jar
           chmod +x ./gradlew
-          grep -E '^distributionUrl=' ./gradle/wrapper/gradle-wrapper.properties
           ./gradlew --version --no-daemon
 
-      - name: 5. Inspect Gradle modules and available tasks
+          if [ ! -f ./debug.keystore ] && [ -f ./debug.keystore.base64 ]; then
+            base64 -d ./debug.keystore.base64 > ./debug.keystore
+            echo "Restored debug.keystore from debug.keystore.base64 for debugConfig signing."
+          fi
+
+      - name: 6. Inspect Gradle modules and available tasks
         id: inspect_tasks
         run: |
           set -euo pipefail
@@ -73,30 +99,30 @@ jobs:
             echo "has_assemble_debug=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: 6. Verify project configuration and Kotlin compilation
+      - name: 7. Verify project configuration and Kotlin compilation
         id: compile_check
         run: |
           ./gradlew help --no-daemon
           ./gradlew :app:compileDebugKotlin --no-daemon --stacktrace
 
-      - name: 7. Run unit tests (:app:testDebugUnitTest)
+      - name: 8. Run unit tests (:app:testDebugUnitTest)
         id: unit_tests
         if: steps.inspect_tasks.outputs.has_unit_tests == 'true'
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
-      - name: 8. Run Android lint checks (:app:lintDebug)
+      - name: 9. Run Android lint checks (:app:lintDebug)
         id: android_lint
         if: steps.inspect_tasks.outputs.has_lint_debug == 'true'
         run: ./gradlew :app:lintDebug --no-daemon --stacktrace
 
-      - name: 9. Build debug APK (:app:assembleDebug)
+      - name: 10. Build debug APK (:app:assembleDebug)
         id: build_apk
         if: steps.inspect_tasks.outputs.has_assemble_debug == 'true'
         run: |
           ./gradlew :app:assembleDebug --no-daemon --stacktrace
           ls -lh app/build/outputs/apk/debug/*.apk
 
-      - name: 10. Upload debug APK artifact
+      - name: 11. Upload debug APK artifact
         if: steps.build_apk.outcome == 'success'
         uses: actions/upload-artifact@v7.0.2
         with:
@@ -105,7 +131,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: 11. Upload test and lint reports
+      - name: 12. Upload test and lint reports
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
@@ -117,7 +143,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: 12. Generate build summary
+      - name: 13. Generate build summary
         if: always()
         run: |
           {
@@ -133,5 +159,5 @@ jobs:
             echo "### Toolchain"
             echo "- Runner: \`ubuntu-latest\`"
             echo "- JDK: \`Temurin 21\`"
-            echo "- Gradle Wrapper: \`$(grep '^distributionUrl=' gradle/wrapper/gradle-wrapper.properties | cut -d= -f2-)\`"
+            echo "- Gradle Version: \`${{ steps.gradle_meta.outputs.version }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
