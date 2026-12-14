@@ -2,6 +2,7 @@ extends Node2D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const TRAP_SCRIPT = preload("res://scripts/trap.gd")
+const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
 
 const VIEW_SIZE := Vector2(640, 360)
 const WORLD_NAMES := ["Forgotten Castle", "The Abyss", "Cursed Forest", "Hollow Temple", "Frozen Kingdom", "Demon Fortress", "End of Shadows"]
@@ -344,7 +345,30 @@ func _build_geometry() -> void:
 		boss.scale = Vector2(2.2, 2.2)
 		boss.trap_triggered.connect(_on_trap_triggered)
 		world_root.add_child(boss)
+	_spawn_enemies()
 	_add_exit_gate(colors[3])
+
+
+func _spawn_enemies() -> void:
+	# Enemy count and patrol speed rise with world and stage difficulty.
+	var count := 1 + int(world_index / 2) + int(level_index / 3)
+	if world_index == 6 and level_index == 6:
+		count = 2
+	for i in range(count):
+		var enemy := Area2D.new()
+		enemy.set_script(ENEMY_SCRIPT)
+		enemy.enemy_kind = "blood" if world_index >= 5 else "stalker"
+		enemy.boss_mode = world_index == 6 and level_index == 6 and i == count - 1
+		enemy.patrol_speed = 42.0 + float(world_index * 5 + level_index * 2)
+		enemy.patrol_distance = 34.0 + float(mini(level_index, 5) * 5)
+		# Keep the first spawn away from the player's starting point.
+		var spawn_x := 230.0 + float(i) * (300.0 / float(maxi(1, count)))
+		enemy.position = Vector2(spawn_x, 326.0)
+		enemy.touched_player.connect(_on_enemy_touched)
+		world_root.add_child(enemy)
+
+func _on_enemy_touched() -> void:
+	_die()
 
 func _add_platform(pos: Vector2, size: Vector2, tint: Color) -> void:
 	var body := StaticBody2D.new()
