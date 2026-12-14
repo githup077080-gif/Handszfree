@@ -105,7 +105,7 @@ jobs:
       - name: Export Android debug APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/SHADOWFALL-debug.apk
+          godot --headless --verbose --path . --export-debug "Android" build/SHADOWFALL-debug.apk 2>&1 | tee build/android-export.log
           test -s build/SHADOWFALL-debug.apk
 
       - name: Upload APK artifact
