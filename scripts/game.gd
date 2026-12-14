@@ -364,18 +364,18 @@ func _build_game_hud() -> void:
 	message_label = _label(root, "", Vector2(145, 45), Vector2(350, 30), 16, colors[3])
 	_button(root, "Ⅱ", Rect2(585, 40, 42, 36), _toggle_pause)
 	# Large touch controls for phones.
-	var left_button := _button(root, "◀", Rect2(18, 285, 68, 60), _press_left)
+	var left_button := _button(root, "◀", Rect2(18, 285, 68, 60), _noop)
 	left_button.button_down.connect(_hold_left)
 	left_button.button_up.connect(_release_left)
-	var right_button := _button(root, "▶", Rect2(94, 285, 68, 60), _press_right)
+	var right_button := _button(root, "▶", Rect2(94, 285, 68, 60), _noop)
 	right_button.button_down.connect(_hold_right)
 	right_button.button_up.connect(_release_right)
-	var jump_button := _button(root, "JUMP", Rect2(520, 280, 100, 65), _jump_pressed)
+	var jump_button := _button(root, "JUMP", Rect2(520, 280, 100, 65), _noop)
 	jump_button.button_down.connect(_hold_jump)
 	jump_button.button_up.connect(_release_jump)
 
-func _press_left() -> void:
-	_hold_left()
+func _noop() -> void:
+	pass
 
 func _hold_left() -> void:
 	Input.action_press("ui_left")
@@ -383,17 +383,11 @@ func _hold_left() -> void:
 func _release_left() -> void:
 	Input.action_release("ui_left")
 
-func _press_right() -> void:
-	_hold_right()
-
 func _hold_right() -> void:
 	Input.action_press("ui_right")
 
 func _release_right() -> void:
 	Input.action_release("ui_right")
-
-func _jump_pressed() -> void:
-	_hold_jump()
 
 func _hold_jump() -> void:
 	Input.action_press("ui_accept")
