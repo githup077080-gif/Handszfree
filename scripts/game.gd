@@ -2,6 +2,7 @@ extends Node2D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const TRAP_SCRIPT = preload("res://scripts/trap.gd")
+const AUDIO_SCRIPT = preload("res://scripts/audio_manager.gd")
 var world_data: Dictionary
 var player: CharacterBody2D
 var world_index := 0
@@ -10,10 +11,14 @@ var deaths := 0
 var hud: Label
 var message: Label
 var world_root: Node2D
+var audio_manager: Node
 
 func _ready() -> void:
 	world_data = JSON.parse_string(FileAccess.get_file_as_string("res://data/worlds.json"))
 	_build_hud()
+	audio_manager = Node.new()
+	audio_manager.set_script(AUDIO_SCRIPT)
+	add_child(audio_manager)
 	_build_level()
 
 func _build_hud() -> void:
@@ -29,7 +34,33 @@ func _build_hud() -> void:
 	message.add_theme_color_override("font_color", Color(1,0.72,0.35))
 	message.add_theme_font_size_override("font_size", 18)
 	layer.add_child(message)
+	_add_touch_button(layer, "◀", Vector2(18, -76), false, "ui_left")
+	_add_touch_button(layer, "▶", Vector2(88, -76), false, "ui_right")
+	_add_touch_button(layer, "JUMP", Vector2(-112, -76), true, "ui_accept")
 	_update_hud()
+
+func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, right_side: bool, action: String) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(66, 54)
+	button.modulate = Color(0.82,0.72,1,0.78)
+	if right_side:
+		button.anchor_left = 1.0
+		button.anchor_right = 1.0
+		button.offset_left = offset.x
+		button.offset_right = offset.x + 90
+	else:
+		button.anchor_left = 0.0
+		button.anchor_right = 0.0
+		button.offset_left = offset.x
+		button.offset_right = offset.x + 66
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	button.offset_top = offset.y
+	button.offset_bottom = offset.y + 54
+	button.button_down.connect(func(): Input.action_press(action))
+	button.button_up.connect(func(): Input.action_release(action))
+	layer.add_child(button)
 
 func _build_level() -> void:
 	if is_instance_valid(world_root):
@@ -75,6 +106,7 @@ func _build_level() -> void:
 	player.set_script(PLAYER_SCRIPT)
 	player.position = Vector2(38,285)
 	world_root.add_child(player)
+	player.jumped.connect(func(): audio_manager.jump())
 	_update_hud()
 
 func _add_platform(parent: Node2D, pos: Vector2, size: Vector2, tint: Color) -> void:
@@ -127,6 +159,7 @@ func _process(_delta: float) -> void:
 func _die() -> void:
 	if not is_instance_valid(player): return
 	deaths += 1
+	if is_instance_valid(audio_manager): audio_manager.death()
 	player.global_position = Vector2(38,285)
 	player.velocity = Vector2.ZERO
 	_update_hud()
