@@ -73,6 +73,12 @@ func _save_progress() -> void:
 	save_data.save("user://shadowfall_progress.cfg")
 
 func _clear_screen() -> void:
+	Input.action_release("ui_left")
+	Input.action_release("ui_right")
+	Input.action_release("ui_accept")
+	if get_tree().paused:
+		get_tree().paused = false
+	pause_overlay = null
 	if is_instance_valid(world_root):
 		world_root.queue_free()
 	world_root = null
@@ -147,30 +153,39 @@ func _show_world_select() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(root)
 	_draw_menu_backdrop(root, 0)
-	_label(root, "SHADOWFALL", Vector2(30, 15), Vector2(580, 48), 32, Color("#f1d7ff"))
-	_label(root, "SEVEN WORLDS. FORTY-NINE WAYS TO FALL.", Vector2(30, 58), Vector2(580, 24), 12, Color("#bba4ce"))
-	_button(root, "CHARACTER", Rect2(480, 18, 140, 32), _show_skin_select)
+	var view := get_viewport_rect().size
+	var sx := view.x / 640.0
+	var sy := view.y / 360.0
+	_label(root, "SHADOWFALL", Vector2(18, 8) * Vector2(sx, sy), Vector2(400, 44) * Vector2(sx, sy), int(30 * minf(sx, sy)), Color("#f1d7ff"))
+	_button(root, "CHARACTERS", Rect2(view.x - 142 * sx, 12 * sy, 132 * sx, 38 * sy), _show_skin_select)
+	_label(root, "CHOOSE YOUR WORLD", Vector2(20, 54) * Vector2(sx, sy), Vector2(view.x - 40 * sx, 24 * sy), int(12 * minf(sx, sy)), Color("#c5b1d6"))
+	var margin := 18.0 * sx
+	var gap := 10.0 * sx
+	var card_w := (view.x - margin * 2.0 - gap) * 0.5
+	var card_h := minf(49.0 * sy, (view.y - 112.0 * sy) / 4.0)
 	for i in range(7):
 		var col := i % 2
-		var row := i / 2
-		var x := 46.0 + float(col) * 278.0
-		var y := 100.0 + float(row) * 66.0
-		if i == 6:
-			x = 185.0
-			y = 298.0
+		var row := int(i / 2)
+		var rect := Rect2(margin + col * (card_w + gap), 88.0 * sy + row * (card_h + 7.0 * sy), card_w, card_h)
 		var unlocked := i <= unlocked_world
-		var card := _panel(root, Rect2(x, y, 265, 56), Color(0.08, 0.06, 0.13, 0.94))
 		var palette: Array = PALETTES[i]
-		_label(card, "%02d  %s" % [i + 1, WORLD_NAMES[i]], Vector2(7, 3), Vector2(245, 24), 14, palette[3])
-		_label(card, WORLD_SUBTITLES[i] if unlocked else "LOCKED  •  COMPLETE PREVIOUS WORLD", Vector2(8, 29), Vector2(243, 20), 9, Color("#b8a9c6"))
+		var card := _panel(root, rect, Color(0.055, 0.045, 0.10, 0.97))
+		var accent := ColorRect.new()
+		accent.position = Vector2(0, 0)
+		accent.size = Vector2(5 * sx, card_h)
+		accent.color = palette[2]
+		card.add_child(accent)
+		_label(card, "%02d  %s" % [i + 1, WORLD_NAMES[i]], Vector2(12 * sx, 3 * sy), Vector2(card_w - 20 * sx, 22 * sy), int(12 * minf(sx, sy)), palette[3])
+		_label(card, WORLD_SUBTITLES[i] if unlocked else "LOCKED  •  CLEAR THE PREVIOUS WORLD", Vector2(12 * sx, 25 * sy), Vector2(card_w - 20 * sx, 18 * sy), int(8 * minf(sx, sy)), Color("#b8a9c6"))
 		var hit := Button.new()
 		hit.position = Vector2.ZERO
 		hit.size = card.size
 		hit.flat = true
 		hit.disabled = not unlocked
+		hit.focus_mode = Control.FOCUS_NONE
 		hit.pressed.connect(_on_world_selected.bind(i))
 		card.add_child(hit)
-	_label(root, "Tap a world to choose its stages", Vector2(70, 330), Vector2(500, 22), 11, Color("#a995b9"))
+	_label(root, "49 STAGES  •  TOUCH A WORLD TO BEGIN", Vector2(12 * sx, view.y - 22 * sy), Vector2(view.x - 24 * sx, 18 * sy), int(9 * minf(sx, sy)), Color("#a995b9"))
 
 func _show_skin_select() -> void:
 	_clear_screen()
@@ -180,19 +195,23 @@ func _show_skin_select() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(root)
 	_draw_menu_backdrop(root, 0)
-	_label(root, "CHOOSE YOUR WANDERER", Vector2(30, 18), Vector2(580, 42), 25, Color("#f1d7ff"))
-	_label(root, "Eight visual forms. Your movement and abilities stay the same.", Vector2(35, 58), Vector2(570, 24), 11, Color("#c7b5d7"))
+	var view := get_viewport_rect().size
+	var sx := view.x / 640.0
+	var sy := view.y / 360.0
+	_label(root, "CHOOSE YOUR WANDERER", Vector2(18, 14) * Vector2(sx, sy), Vector2(view.x - 36 * sx, 38 * sy), int(23 * minf(sx, sy)), Color("#f1d7ff"))
+	_label(root, "Eight forms • same abilities", Vector2(20, 52) * Vector2(sx, sy), Vector2(view.x - 40 * sx, 22 * sy), int(10 * minf(sx, sy)), Color("#c7b5d7"))
 	var accents := [Color("#d64b78"), Color("#8c83ff"), Color("#9c65e8"), Color("#f0b94d"), Color("#b05aff"), Color("#63dfff"), Color("#ff3c58"), Color("#ff342f")]
+	var margin := 34.0 * sx
+	var gap := 12.0 * sx
+	var w := (view.x - margin * 2.0 - gap) * 0.5
+	var h := 43.0 * sy
 	for i in range(8):
 		var col := i % 2
-		var row := i / 2
-		var x := 72.0 + float(col) * 280.0
-		var y := 100.0 + float(row) * 53.0
-		var caption: String = SKIN_NAMES[i]
-		if i == selected_skin:
-			caption = "✓  " + caption + "  (EQUIPPED)"
-		_button(root, caption, Rect2(x, y, 230, 42), _select_skin.bind(i), false)
-	_button(root, "← BACK TO WORLDS", Rect2(20, 315, 190, 34), _show_world_select)
+		var row := int(i / 2)
+		var caption := SKIN_NAMES[i] + ("  ✓" if i == selected_skin else "")
+		var b := _button(root, caption, Rect2(margin + col * (w + gap), 88.0 * sy + row * (h + 8.0 * sy), w, h), _select_skin.bind(i))
+		b.add_theme_color_override("font_color", accents[i])
+	_button(root, "← BACK TO WORLDS", Rect2(18 * sx, view.y - 42 * sy, 190 * sx, 32 * sy), _show_world_select)
 
 func _select_skin(index: int) -> void:
 	selected_skin = clampi(index, 0, 7)
@@ -212,19 +231,25 @@ func _show_stage_select() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(root)
 	_draw_menu_backdrop(root, world_index)
-	_label(root, WORLD_NAMES[world_index].to_upper(), Vector2(25, 18), Vector2(590, 42), 25, PALETTES[world_index][3])
-	_label(root, WORLD_SUBTITLES[world_index], Vector2(35, 58), Vector2(570, 24), 11, Color("#c7b5d7"))
+	var view := get_viewport_rect().size
+	var sx := view.x / 640.0
+	var sy := view.y / 360.0
+	_label(root, WORLD_NAMES[world_index].to_upper(), Vector2(18, 14) * Vector2(sx, sy), Vector2(view.x - 36 * sx, 38 * sy), int(22 * minf(sx, sy)), PALETTES[world_index][3])
+	_label(root, WORLD_SUBTITLES[world_index], Vector2(20, 52) * Vector2(sx, sy), Vector2(view.x - 40 * sx, 22 * sy), int(10 * minf(sx, sy)), Color("#c7b5d7"))
+	var margin := 22.0 * sx
+	var gap := 10.0 * sx
+	var w := (view.x - margin * 2.0 - gap * 3.0) / 4.0
+	var h := 67.0 * sy
 	for i in range(7):
 		var col := i % 4
-		var row := i / 4
-		var x := 48.0 + float(col) * 138.0
-		var y := 115.0 + float(row) * 88.0
+		var row := int(i / 4)
 		var available := world_index < unlocked_world or (world_index == unlocked_world and i <= unlocked_stage)
 		var stage_label := "STAGE %02d" % (i + 1)
 		if i == 6:
 			stage_label += "\nBOSS" if world_index == 6 else "\nTRIAL"
-		_button(root, stage_label, Rect2(x, y, 112, 62), _on_stage_selected.bind(i), not available)
-	_button(root, "← WORLDS", Rect2(20, 315, 120, 34), _show_world_select)
+		var b := _button(root, stage_label, Rect2(margin + col * (w + gap), 112.0 * sy + row * (h + 14.0 * sy), w, h), _on_stage_selected.bind(i), not available)
+		b.add_theme_font_size_override("font_size", int(12 * minf(sx, sy)))
+	_button(root, "← WORLDS", Rect2(18 * sx, view.y - 42 * sy, 130 * sx, 32 * sy), _show_world_select)
 
 func _on_stage_selected(index: int) -> void:
 	level_index = index
@@ -261,46 +286,89 @@ func _build_level() -> void:
 	_build_game_hud()
 
 func _build_world_art() -> void:
-	var colors: Array = PALETTES[world_index]
+	var c: Array = PALETTES[world_index]
 	var bg := ColorRect.new()
-	bg.position = Vector2.ZERO
 	bg.size = VIEW_SIZE
-	bg.color = colors[0]
+	bg.color = c[0]
 	world_root.add_child(bg)
-	for i in range(14):
+	# Deep parallax sky, distant ridges and drifting light.
+	for layer in range(3):
+		for i in range(9):
+			var x := float(i * 86 - 28 + layer * 13)
+			var ridge := Polygon2D.new()
+			var base_y := 235.0 + layer * 31.0
+			var peak := 70.0 + float((i * 37 + world_index * 19 + layer * 11) % 90)
+			ridge.polygon = PackedVector2Array([Vector2(x, base_y), Vector2(x + 28, base_y - peak), Vector2(x + 58, base_y - peak * 0.65), Vector2(x + 92, base_y)])
+			ridge.color = c[1].darkened(0.28 + layer * 0.12)
+			world_root.add_child(ridge)
+	for i in range(28):
 		var star := ColorRect.new()
-		star.position = Vector2(float((i * 83 + world_index * 17) % 630), float((i * 41 + 9) % 190))
-		star.size = Vector2(2, 2)
-		star.color = colors[3].darkened(0.15)
+		star.position = Vector2(float((i * 97 + world_index * 31) % 630), float((i * 53 + 7) % 205))
+		star.size = Vector2(2 if i % 3 else 3, 2 if i % 3 else 3)
+		star.color = c[3]
 		world_root.add_child(star)
-	for i in range(10):
-		var silhouette := Polygon2D.new()
-		var x := float(i * 75 - 20)
-		var h := 75.0 + float((i * 29 + world_index * 13) % 80)
-		silhouette.polygon = PackedVector2Array([Vector2(x, 300), Vector2(x + 12, 300 - h), Vector2(x + 28, 300 - h - 18), Vector2(x + 47, 300 - h), Vector2(x + 60, 300)])
-		silhouette.color = colors[1].darkened(0.25)
-		world_root.add_child(silhouette)
-	# World-specific landmark silhouettes.
-	if world_index == 0 or world_index == 5:
-		for i in range(4):
-			_add_decoration(Rect2(55 + i * 155, 95, 18, 170), colors[1])
-			_add_decoration(Rect2(45 + i * 155, 90, 38, 12), colors[2])
-	elif world_index == 1 or world_index == 5:
-		for i in range(7):
-			_add_decoration(Rect2(i * 100, 285 - (i % 2) * 20, 100, 75), colors[2].darkened(0.3))
-	elif world_index == 2:
-		for i in range(7):
-			_add_decoration(Rect2(i * 96 + 15, 150 + (i % 3) * 12, 13, 155), colors[1])
-			_add_decoration(Rect2(i * 96 - 4, 140 + (i % 3) * 12, 52, 18), colors[2])
-	elif world_index == 3:
-		for i in range(5):
-			_add_decoration(Rect2(50 + i * 130, 110, 70, 9), colors[2])
-	elif world_index == 4:
-		for i in range(18):
-			_add_decoration(Rect2(float((i * 37) % 630), float((i * 23) % 230), 3, 3), colors[3])
-	elif world_index == 6:
-		for i in range(5):
-			_add_decoration(Rect2(35 + i * 135, 70 + (i % 2) * 25, 4, 220), colors[2])
+	# World-specific landmarks, silhouettes and foreground architecture.
+	match world_index:
+		0: # Forgotten Castle
+			for i in range(5):
+				var x := 18.0 + i * 145.0
+				_add_decoration(Rect2(x, 104, 24, 190), c[1])
+				_add_decoration(Rect2(x - 12, 95, 48, 14), c[2])
+				_add_decoration(Rect2(x + 5, 132, 8, 20), Color("#f5bf75"))
+			_add_decoration(Rect2(0, 282, 640, 18), c[1].darkened(0.25))
+		1: # The Abyss: lava cavern and broken basalt.
+			for i in range(8):
+				var x := float(i * 88)
+				var rock := Polygon2D.new()
+				rock.polygon = PackedVector2Array([Vector2(x, 300), Vector2(x + 16, 245 - (i % 3) * 22), Vector2(x + 52, 270), Vector2(x + 88, 300)])
+				rock.color = c[1].darkened(0.2)
+				world_root.add_child(rock)
+				_add_decoration(Rect2(x + 18, 286, 46, 5), c[2])
+			_add_decoration(Rect2(0, 319, 640, 5), Color("#ff6b2c"))
+		2: # Cursed Forest
+			for i in range(9):
+				var x := float(i * 78 - 12)
+				_add_decoration(Rect2(x + 23, 120, 13, 190), Color("#101c1a"))
+				var crown := Polygon2D.new()
+				crown.polygon = PackedVector2Array([Vector2(x - 4, 165), Vector2(x + 29, 76 - (i % 3) * 14), Vector2(x + 65, 165), Vector2(x + 48, 150), Vector2(x + 15, 150)])
+				crown.color = c[1]
+				world_root.add_child(crown)
+				_add_decoration(Rect2(x + 25, 190, 8, 5), c[3])
+		3: # Hollow Temple
+			for i in range(5):
+				var x := 28.0 + i * 130.0
+				_add_decoration(Rect2(x, 100, 15, 195), c[1])
+				_add_decoration(Rect2(x - 12, 92, 39, 10), c[2])
+				_add_decoration(Rect2(x + 4, 145, 7, 58), c[3].darkened(0.2))
+			_add_decoration(Rect2(0, 285, 640, 8), c[2].darkened(0.25))
+		4: # Frozen Kingdom
+			for i in range(14):
+				var x := float(i * 49)
+				var icicle := Polygon2D.new()
+				icicle.polygon = PackedVector2Array([Vector2(x, 0), Vector2(x + 24, 0), Vector2(x + 12, 35 + (i % 4) * 12)])
+				icicle.color = c[2].darkened(0.2)
+				world_root.add_child(icicle)
+				_add_decoration(Rect2(x + 8, 190 + (i % 3) * 20, 3, 3), c[3])
+		5: # Demon Fortress
+			for i in range(6):
+				var x := float(i * 112)
+				_add_decoration(Rect2(x + 15, 100, 30, 190), c[1])
+				var horn := Polygon2D.new()
+				horn.polygon = PackedVector2Array([Vector2(x + 4, 118), Vector2(x + 10, 70), Vector2(x + 28, 112), Vector2(x + 44, 70), Vector2(x + 52, 118)])
+				horn.color = c[2]
+				world_root.add_child(horn)
+			_add_decoration(Rect2(0, 314, 640, 7), Color("#ff4b32"))
+		6: # End of Shadows
+			for i in range(7):
+				var x := float(i * 102)
+				var shard := Polygon2D.new()
+				shard.polygon = PackedVector2Array([Vector2(x + 15, 300), Vector2(x + 38, 55 + (i % 3) * 28), Vector2(x + 62, 300)])
+				shard.color = c[1].darkened(0.1)
+				world_root.add_child(shard)
+				_add_decoration(Rect2(x + 36, 115, 4, 150), c[2])
+	# Foreground floor silhouette gives every level a layered pixel-art horizon.
+	_add_decoration(Rect2(0, 330, 640, 30), c[1].darkened(0.35))
+	_add_decoration(Rect2(0, 330, 640, 3), c[3].darkened(0.15))
 
 func _add_decoration(rect: Rect2, tint: Color) -> void:
 	var visual := ColorRect.new()
@@ -311,43 +379,40 @@ func _add_decoration(rect: Rect2, tint: Color) -> void:
 
 func _build_geometry() -> void:
 	var colors: Array = PALETTES[world_index]
-	_add_platform(Vector2(320, 348), Vector2(640, 24), colors[1])
-	var pattern := (world_index * 7 + level_index) % 7
+	# Two ground sections create a readable, jumpable chasm in every stage.
+	_add_platform(Vector2(112, 348), Vector2(224, 24), colors[1])
+	_add_platform(Vector2(480, 348), Vector2(320, 24), colors[1])
+	var pattern := (world_index * 5 + level_index * 3) % 7
 	var platform_count := 3 + mini(level_index, 3)
 	for i in range(platform_count):
-		var x := 125.0 + float(i) * (360.0 / float(maxi(1, platform_count - 1)))
-		var y := 285.0 - float((i * 2 + pattern + level_index) % 3) * 43.0
-		var width := 86.0 if i % 2 == 0 else 66.0
-		_add_platform(Vector2(x, y), Vector2(width, 12), colors[2])
-	# A real gap appears in later stages; the player must use the platforms.
+		var x := 118.0 + float(i) * (400.0 / float(maxi(1, platform_count - 1)))
+		var y := 286.0 - float((i * 2 + pattern) % 3) * 43.0
+		var width := 78.0 if i % 2 == 0 else 64.0
+		_add_platform(Vector2(x, y), Vector2(width, 13), colors[2])
+	# A stepping stone is added in harder layouts; stage pattern changes each time.
 	if level_index >= 2:
-		_add_platform(Vector2(320, 344), Vector2(95, 12), colors[1].darkened(0.2))
-	# Hazard count grows gradually, while spacing stays playable.
-	var count := 2 + world_index + int(level_index / 2)
+		_add_platform(Vector2(315 + float(pattern % 2) * 28, 306 - float(pattern % 3) * 18), Vector2(52, 10), colors[3].darkened(0.15))
+	var count := clampi(2 + world_index + int(level_index / 2), 2, 7)
+	var pool: Array = TRAP_POOLS[world_index]
 	for i in range(count):
 		var trap := Area2D.new()
 		trap.set_script(TRAP_SCRIPT)
-		var pool: Array = TRAP_POOLS[world_index]
 		trap.trap_kind = String(pool[(i + level_index + pattern) % pool.size()])
-		var x := 145.0 + float(i) * (420.0 / float(maxi(1, count)))
-		var y := 326.0
-		if i % 3 == 1:
-			y = 268.0 - float((i + pattern) % 2) * 38.0
+		var x := 150.0 + float(i) * (420.0 / float(maxi(1, count)))
+		var y := 326.0 if i % 2 == 0 else 270.0 - float((i + pattern) % 2) * 30.0
 		trap.position = Vector2(x, y)
 		trap.trap_triggered.connect(_on_trap_triggered)
 		world_root.add_child(trap)
-	# Stage 7 of the final world has a boss hazard.
 	if world_index == 6 and level_index == 6:
-		var boss := Area2D.new()
-		boss.set_script(TRAP_SCRIPT)
-		boss.trap_kind = "crusher"
-		boss.position = Vector2(520, 270)
-		boss.scale = Vector2(2.2, 2.2)
-		boss.trap_triggered.connect(_on_trap_triggered)
-		world_root.add_child(boss)
+		var boss_hazard := Area2D.new()
+		boss_hazard.set_script(TRAP_SCRIPT)
+		boss_hazard.trap_kind = "crusher"
+		boss_hazard.position = Vector2(520, 260)
+		boss_hazard.scale = Vector2(2.0, 2.0)
+		boss_hazard.trap_triggered.connect(_on_trap_triggered)
+		world_root.add_child(boss_hazard)
 	_spawn_enemies()
 	_add_exit_gate(colors[3])
-
 
 func _spawn_enemies() -> void:
 	# Enemy count and patrol speed rise with world and stage difficulty.
@@ -381,8 +446,19 @@ func _add_platform(pos: Vector2, size: Vector2, tint: Color) -> void:
 	var visual := ColorRect.new()
 	visual.position = -size * 0.5
 	visual.size = size
-	visual.color = tint
+	visual.color = tint.darkened(0.12)
 	body.add_child(visual)
+	var top := ColorRect.new()
+	top.position = Vector2(-size.x * 0.5, -size.y * 0.5)
+	top.size = Vector2(size.x, 3)
+	top.color = PALETTES[world_index][3]
+	body.add_child(top)
+	for seam in range(maxi(1, int(size.x / 28.0))):
+		var mark := ColorRect.new()
+		mark.position = Vector2(-size.x * 0.5 + seam * 28.0 + 13.0, -size.y * 0.5 + 4.0)
+		mark.size = Vector2(2, maxf(3.0, size.y - 6.0))
+		mark.color = tint.darkened(0.28)
+		body.add_child(mark)
 	world_root.add_child(body)
 
 func _add_exit_gate(glow: Color) -> void:
@@ -415,21 +491,27 @@ func _build_game_hud() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(root)
+	var view := get_viewport_rect().size
+	var sx := view.x / 640.0
+	var sy := view.y / 360.0
 	var colors: Array = PALETTES[world_index]
-	_label(root, "%s  •  %02d/07" % [WORLD_NAMES[world_index], level_index + 1], Vector2(8, 5), Vector2(440, 26), 13, colors[3])
-	_label(root, "DEATHS %d" % deaths, Vector2(470, 5), Vector2(155, 26), 11, Color("#f2d7ff"))
-	message_label = _label(root, "", Vector2(145, 45), Vector2(350, 30), 16, colors[3])
-	_button(root, "Ⅱ", Rect2(585, 40, 42, 36), _toggle_pause)
-	# Large touch controls for phones.
-	var left_button := _button(root, "◀", Rect2(18, 285, 68, 60), _noop)
+	_label(root, "%s  •  %02d/07" % [WORLD_NAMES[world_index], level_index + 1], Vector2(8, 5) * Vector2(sx, sy), Vector2(410, 27) * Vector2(sx, sy), int(12 * minf(sx, sy)), colors[3])
+	_label(root, "DEATHS %d" % deaths, Vector2(view.x - 150 * sx, 5 * sy), Vector2(112 * sx, 26 * sy), int(10 * minf(sx, sy)), Color("#f2d7ff"))
+	message_label = _label(root, "", Vector2(view.x * 0.25, 42 * sy), Vector2(view.x * 0.5, 30 * sy), int(15 * minf(sx, sy)), colors[3])
+	_button(root, "Ⅱ", Rect2(view.x - 48 * sx, 38 * sy, 40 * sx, 36 * sy), _toggle_pause)
+	# Thumb-friendly controls. Their callbacks are also released if the pointer leaves a button.
+	var left_button := _button(root, "◀", Rect2(18 * sx, view.y - 82 * sy, 70 * sx, 64 * sy), _noop)
 	left_button.button_down.connect(_hold_left)
 	left_button.button_up.connect(_release_left)
-	var right_button := _button(root, "▶", Rect2(94, 285, 68, 60), _noop)
+	left_button.mouse_exited.connect(_release_left)
+	var right_button := _button(root, "▶", Rect2(96 * sx, view.y - 82 * sy, 70 * sx, 64 * sy), _noop)
 	right_button.button_down.connect(_hold_right)
 	right_button.button_up.connect(_release_right)
-	var jump_button := _button(root, "JUMP", Rect2(520, 280, 100, 65), _noop)
+	right_button.mouse_exited.connect(_release_right)
+	var jump_button := _button(root, "JUMP", Rect2(view.x - 116 * sx, view.y - 88 * sy, 98 * sx, 70 * sy), _noop)
 	jump_button.button_down.connect(_hold_jump)
 	jump_button.button_up.connect(_release_jump)
+	jump_button.mouse_exited.connect(_release_jump)
 
 func _noop() -> void:
 	pass
