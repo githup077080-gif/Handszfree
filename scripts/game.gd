@@ -30,6 +30,8 @@ var level_index := 0
 var deaths := 0
 var unlocked_world := 0
 var unlocked_stage := 0
+var selected_skin := 0
+const SKIN_NAMES := ["DEFAULT", "SHADOW", "HOODED", "KING", "MASK", "GHOST", "BLOOD", "DEMON"]
 var screen_mode := "worlds"
 var world_root: Node2D
 var player: CharacterBody2D
@@ -62,6 +64,7 @@ func _load_progress() -> void:
 	save_data.load("user://shadowfall_progress.cfg")
 	unlocked_world = clampi(int(save_data.get_value("progress", "world", 0)), 0, 6)
 	unlocked_stage = clampi(int(save_data.get_value("progress", "stage", 0)), 0, 6)
+	selected_skin = clampi(int(save_data.get_value("player", "skin", 0)), 0, 7)
 
 func _save_progress() -> void:
 	save_data.set_value("progress", "world", unlocked_world)
@@ -145,6 +148,7 @@ func _show_world_select() -> void:
 	_draw_menu_backdrop(root, 0)
 	_label(root, "SHADOWFALL", Vector2(30, 15), Vector2(580, 48), 32, Color("#f1d7ff"))
 	_label(root, "SEVEN WORLDS. FORTY-NINE WAYS TO FALL.", Vector2(30, 58), Vector2(580, 24), 12, Color("#bba4ce"))
+	_button(root, "CHARACTER", Rect2(480, 18, 140, 32), _show_skin_select)
 	for i in range(7):
 		var col := i % 2
 		var row := i / 2
@@ -166,6 +170,34 @@ func _show_world_select() -> void:
 		hit.pressed.connect(_on_world_selected.bind(i))
 		card.add_child(hit)
 	_label(root, "Tap a world to choose its stages", Vector2(70, 330), Vector2(500, 22), 11, Color("#a995b9"))
+
+func _show_skin_select() -> void:
+	_clear_screen()
+	screen_mode = "skins"
+	var layer := _make_layer()
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(root)
+	_draw_menu_backdrop(root, 0)
+	_label(root, "CHOOSE YOUR WANDERER", Vector2(30, 18), Vector2(580, 42), 25, Color("#f1d7ff"))
+	_label(root, "Eight visual forms. Your movement and abilities stay the same.", Vector2(35, 58), Vector2(570, 24), 11, Color("#c7b5d7"))
+	var accents := [Color("#d64b78"), Color("#8c83ff"), Color("#9c65e8"), Color("#f0b94d"), Color("#b05aff"), Color("#63dfff"), Color("#ff3c58"), Color("#ff342f")]
+	for i in range(8):
+		var col := i % 2
+		var row := i / 2
+		var x := 72.0 + float(col) * 280.0
+		var y := 100.0 + float(row) * 53.0
+		var caption := SKIN_NAMES[i]
+		if i == selected_skin:
+			caption = "✓  " + caption + "  (EQUIPPED)"
+		_button(root, caption, Rect2(x, y, 230, 42), _select_skin.bind(i), false)
+	_button(root, "← BACK TO WORLDS", Rect2(20, 315, 190, 34), _show_world_select)
+
+func _select_skin(index: int) -> void:
+	selected_skin = clampi(index, 0, 7)
+	save_data.set_value("player", "skin", selected_skin)
+	save_data.save("user://shadowfall_progress.cfg")
+	_show_skin_select()
 
 func _on_world_selected(index: int) -> void:
 	world_index = index
@@ -349,6 +381,7 @@ func _build_player() -> void:
 	player = CharacterBody2D.new()
 	player.set_script(PLAYER_SCRIPT)
 	player.position = checkpoint_position
+	player.set_skin(selected_skin)
 	world_root.add_child(player)
 	if audio_manager and audio_manager.has_method("jump"):
 		player.jumped.connect(audio_manager.jump)
