@@ -25,6 +25,28 @@ var cloak_color := Color("#9f173f")
 var cloak_shadow := Color("#4b1538")
 var trim_color := Color("#d64b78")
 var eye_color := Color("#ff477e")
+var skin_style := 0
+
+func set_skin(index: int) -> void:
+	skin_style = clampi(index, 0, 7)
+	match skin_style:
+		0: # Default
+			body_color = Color("#151321"); armor_color = Color("#30243f"); cloak_color = Color("#9f173f"); cloak_shadow = Color("#4b1538"); trim_color = Color("#d64b78"); eye_color = Color("#ff477e")
+		1: # Shadow
+			body_color = Color("#10101c"); armor_color = Color("#20243d"); cloak_color = Color("#343a78"); cloak_shadow = Color("#171b3d"); trim_color = Color("#8b8dff"); eye_color = Color("#a99aff")
+		2: # Hooded
+			body_color = Color("#171126"); armor_color = Color("#29203d"); cloak_color = Color("#5a238d"); cloak_shadow = Color("#281044"); trim_color = Color("#bd70ff"); eye_color = Color("#d7a0ff")
+		3: # King
+			body_color = Color("#211522"); armor_color = Color("#59351d"); cloak_color = Color("#a82e38"); cloak_shadow = Color("#501d2b"); trim_color = Color("#ffc45e"); eye_color = Color("#ffe28a")
+		4: # Mask
+			body_color = Color("#11101d"); armor_color = Color("#29233e"); cloak_color = Color("#4d267d"); cloak_shadow = Color("#251440"); trim_color = Color("#a65cff"); eye_color = Color("#df9cff")
+		5: # Ghost
+			body_color = Color("#10202c"); armor_color = Color("#24465a"); cloak_color = Color("#35a9cf"); cloak_shadow = Color("#15516e"); trim_color = Color("#83edff"); eye_color = Color("#b7f8ff")
+		6: # Blood
+			body_color = Color("#20131c"); armor_color = Color("#453044"); cloak_color = Color("#d5d5e8"); cloak_shadow = Color("#62647c"); trim_color = Color("#ff476c"); eye_color = Color("#ff5b72")
+		7: # Demon
+			body_color = Color("#1d0b12"); armor_color = Color("#4b1724"); cloak_color = Color("#c51e36"); cloak_shadow = Color("#5a1025"); trim_color = Color("#ff443f"); eye_color = Color("#ff2424")
+	queue_redraw()
 
 func _ready() -> void:
     collision_layer = 1
@@ -164,4 +186,35 @@ func _draw() -> void:
     draw_rect(Rect2(-3, -13 + bob, 6, 3), trim_color)
     draw_rect(Rect2(-7, -26 + bob, 4, 2), Color("#665078"))
     draw_rect(Rect2(3, -26 + bob, 4, 2), Color("#665078"))
+
+    # Distinct silhouette details for the eight selectable character forms.
+    match skin_style:
+        1: # Shadow: swept dark hood and cool rune
+            draw_line(Vector2(-7, -26 + bob), Vector2(1, -31 + bob), trim_color, 2.0)
+            draw_rect(Rect2(-1, -8 + bob, 3, 7), trim_color)
+        2: # Hooded: deeper hood with violet edge
+            draw_colored_polygon(PackedVector2Array([Vector2(-9, -16 + bob), Vector2(-11, -29 + bob), Vector2(-2, -34 + bob), Vector2(10, -27 + bob), Vector2(8, -15 + bob)]), cloak_shadow)
+            draw_line(Vector2(-10, -27 + bob), Vector2(8, -27 + bob), trim_color, 2.0)
+        3: # King: gold crown and royal shoulder mantle
+            draw_colored_polygon(PackedVector2Array([Vector2(-8, -27 + bob), Vector2(-7, -34 + bob), Vector2(-3, -30 + bob), Vector2(0, -37 + bob), Vector2(3, -30 + bob), Vector2(7, -34 + bob), Vector2(8, -27 + bob)]), trim_color)
+            draw_rect(Rect2(-8, -27 + bob, 16, 3), Color("#ffdf7b"))
+            draw_rect(Rect2(-10, -11 + bob, 4, 5), trim_color)
+            draw_rect(Rect2(6, -11 + bob, 4, 5), trim_color)
+        4: # Mask: face plate and eye slit
+            draw_rect(Rect2(-7, -22 + bob, 14, 8), armor_color)
+            draw_rect(Rect2(-5, -19 + bob, 10, 2), eye_color)
+            draw_line(Vector2(-6, -13 + bob), Vector2(6, -13 + bob), trim_color, 1.5)
+        5: # Ghost: floating cyan aura wisps
+            var aura := sin(animation_time * 5.0) * 2.0
+            draw_arc(Vector2(0, -12 + bob), 18.0 + aura, -2.7, 2.7, 18, Color(0.3, 0.9, 1.0, 0.75), 2.0)
+            draw_colored_polygon(PackedVector2Array([Vector2(-10, -4 + bob), Vector2(-17, 7 + bob + aura), Vector2(-8, 4 + bob)]), trim_color)
+        6: # Blood: pale face mask and crimson marks
+            draw_rect(Rect2(-6, -22 + bob, 12, 7), Color("#d8d8e8"))
+            draw_rect(Rect2(-5, -19 + bob, 3, 2), eye_color)
+            draw_rect(Rect2(2, -19 + bob, 3, 2), eye_color)
+            draw_line(Vector2(-8, -8 + bob), Vector2(-14 - wind, 8 + bob), trim_color, 2.0)
+        7: # Demon: horns and ember aura
+            draw_colored_polygon(PackedVector2Array([Vector2(-7, -24 + bob), Vector2(-13, -34 + bob), Vector2(-4, -29 + bob), Vector2(-2, -24 + bob)]), trim_color)
+            draw_colored_polygon(PackedVector2Array([Vector2(7, -24 + bob), Vector2(13, -34 + bob), Vector2(4, -29 + bob), Vector2(2, -24 + bob)]), trim_color)
+            draw_arc(Vector2(0, -10 + bob), 20.0, 3.5, 5.9, 16, Color(1.0, 0.1, 0.15, 0.55), 2.0)
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
