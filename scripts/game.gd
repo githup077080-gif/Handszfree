@@ -44,6 +44,9 @@ var save_data := ConfigFile.new()
 var checkpoint_position := Vector2(48, 286)
 var message_label: Label
 var pause_overlay: Control
+var touch_left_down := false
+var touch_right_down := false
+var touch_jump_down := false
 
 func _ready() -> void:
 	world_data = _read_json("res://data/worlds.json")
@@ -73,6 +76,10 @@ func _save_progress() -> void:
 	save_data.save("user://shadowfall_progress.cfg")
 
 func _clear_screen() -> void:
+	touch_left_down = false
+	touch_right_down = false
+	touch_jump_down = false
+	_sync_touch_controls()
 	Input.action_release("ui_left")
 	Input.action_release("ui_right")
 	Input.action_release("ui_accept")
@@ -516,23 +523,34 @@ func _build_game_hud() -> void:
 func _noop() -> void:
 	pass
 
+func _sync_touch_controls() -> void:
+	if is_instance_valid(player) and player.has_method("set_touch_controls"):
+		var axis := float(int(touch_right_down) - int(touch_left_down))
+		player.set_touch_controls(axis, touch_jump_down)
+
 func _hold_left() -> void:
-	Input.action_press("ui_left")
+	touch_left_down = true
+	_sync_touch_controls()
 
 func _release_left() -> void:
-	Input.action_release("ui_left")
+	touch_left_down = false
+	_sync_touch_controls()
 
 func _hold_right() -> void:
-	Input.action_press("ui_right")
+	touch_right_down = true
+	_sync_touch_controls()
 
 func _release_right() -> void:
-	Input.action_release("ui_right")
+	touch_right_down = false
+	_sync_touch_controls()
 
 func _hold_jump() -> void:
-	Input.action_press("ui_accept")
+	touch_jump_down = true
+	_sync_touch_controls()
 
 func _release_jump() -> void:
-	Input.action_release("ui_accept")
+	touch_jump_down = false
+	_sync_touch_controls()
 
 func _toggle_pause() -> void:
 	if get_tree().paused:
