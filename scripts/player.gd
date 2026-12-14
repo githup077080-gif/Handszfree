@@ -19,6 +19,9 @@ var jump_buffer := 0.0
 var landing_timer := 0.0
 var facing := 1.0
 var was_on_floor := false
+var touch_axis := 0.0
+var touch_jump_held := false
+var touch_jump_was_held := false
 var body_color := Color("#151321")
 var armor_color := Color("#30243f")
 var cloak_color := Color("#9f173f")
@@ -48,6 +51,10 @@ func set_skin(index: int) -> void:
 			body_color = Color("#1d0b12"); armor_color = Color("#4b1724"); cloak_color = Color("#c51e36"); cloak_shadow = Color("#5a1025"); trim_color = Color("#ff443f"); eye_color = Color("#ff2424")
 	queue_redraw()
 
+func set_touch_controls(axis: float, jump_held: bool) -> void:
+	touch_axis = clampf(axis, -1.0, 1.0)
+	touch_jump_held = jump_held
+
 func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 1
@@ -59,6 +66,7 @@ func _ready() -> void:
 	shape.position = Vector2(0, -1)
 	add_child(shape)
 	was_on_floor = is_on_floor()
+	touch_jump_was_held = touch_jump_held
 	queue_redraw()
 
 func _physics_process(delta: float) -> void:
@@ -68,12 +76,14 @@ func _physics_process(delta: float) -> void:
 	else:
 		coyote_timer = maxf(0.0, coyote_timer - delta)
 
-	if Input.is_action_just_pressed("ui_accept"):
+	var jump_pressed := Input.is_action_just_pressed("ui_accept") or (touch_jump_held and not touch_jump_was_held)
+	if jump_pressed:
 		jump_buffer = JUMP_BUFFER_TIME
 	else:
 		jump_buffer = maxf(0.0, jump_buffer - delta)
 
-	var direction := Input.get_axis("ui_left", "ui_right")
+	var keyboard_direction := Input.get_axis("ui_left", "ui_right")
+	var direction := touch_axis if absf(touch_axis) > 0.01 else keyboard_direction
 	if absf(direction) > 0.01:
 		facing = signf(direction)
 	var acceleration := GROUND_ACCEL if is_on_floor() else AIR_ACCEL
@@ -91,7 +101,8 @@ func _physics_process(delta: float) -> void:
 		coyote_timer = 0.0
 		jumped.emit()
 
-	if Input.is_action_just_released("ui_accept") and velocity.y < 0.0:
+	var jump_released := Input.is_action_just_released("ui_accept") or (not touch_jump_held and touch_jump_was_held)
+	if jump_released and velocity.y < 0.0:
 		velocity.y *= JUMP_CUT
 
 	move_and_slide()
