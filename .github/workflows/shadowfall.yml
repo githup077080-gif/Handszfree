@@ -58,7 +58,11 @@ jobs:
       - name: Install Android build components
         shell: bash
         run: |
+          # sdkmanager exits after accepting licenses; disable pipefail so the
+          # expected SIGPIPE from yes does not fail the whole step.
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses
+          set -o pipefail
           "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Install Godot 4.3
