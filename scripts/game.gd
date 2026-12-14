@@ -215,7 +215,7 @@ func _show_skin_select() -> void:
 	for i in range(8):
 		var col := i % 2
 		var row := int(i / 2)
-		var caption := SKIN_NAMES[i] + ("  ✓" if i == selected_skin else "")
+		var caption: String = str(SKIN_NAMES[i]) + ("  ✓" if i == selected_skin else "")
 		var b := _button(root, caption, Rect2(margin + col * (w + gap), 88.0 * sy + row * (h + 8.0 * sy), w, h), _select_skin.bind(i))
 		b.add_theme_color_override("font_color", accents[i])
 	_button(root, "← BACK TO WORLDS", Rect2(18 * sx, view.y - 42 * sy, 190 * sx, 32 * sy), _show_world_select)
