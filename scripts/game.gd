@@ -2,26 +2,26 @@ extends Node2D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const TRAP_SCRIPT = preload("res://scripts/trap.gd")
-const WORLDS = preload("res://data/worlds.json")
-
+var world_data: Dictionary
 var player: CharacterBody2D
 var world_index := 0
 var level_index := 0
-var traps: Array[Node2D] = []
 var deaths := 0
 var hud: Label
 var message: Label
+var world_root: Node2D
 
 func _ready() -> void:
-	_build_level()
+	world_data = JSON.parse_string(FileAccess.get_file_as_string("res://data/worlds.json"))
 	_build_hud()
+	_build_level()
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud = Label.new()
 	hud.position = Vector2(14, 10)
-	hud.add_theme_color_override("font_color", Color(0.88,0.82,1))
+	hud.add_theme_color_override("font_color", Color(0.94,0.88,1))
 	hud.add_theme_font_size_override("font_size", 14)
 	layer.add_child(hud)
 	message = Label.new()
@@ -32,52 +32,102 @@ func _build_hud() -> void:
 	_update_hud()
 
 func _build_level() -> void:
-	for n in get_children():
-		if n is Node2D and n != player:
-			n.queue_free()
-	traps.clear()
-	var floor := StaticBody2D.new()
-	floor.position = Vector2(320, 340)
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(640, 40)
-	shape.shape = rect
-	floor.add_child(shape)
-	add_child(floor)
-	var ground := ColorRect.new()
-	ground.position = Vector2(-320,-20)
-	ground.size = Vector2(640,40)
-	ground.color = Color(0.12,0.09,0.19)
-	floor.add_child(ground)
-	for i in range(5 + world_index * 2 + level_index):
-		var t := Node2D.new()
-		t.set_script(TRAP_SCRIPT)
-		t.position = Vector2(100 + i * (440.0 / max(1,4 + world_index * 2 + level_index)), 310)
-		t.trap_kind = ["spike","falling_floor","saw","fake_safe"][((i + world_index + level_index) % 4)]
-		add_child(t)
-		traps.append(t)
+	if is_instance_valid(world_root):
+		world_root.queue_free()
+	world_root = Node2D.new()
+	world_root.name = "World"
+	add_child(world_root)
+	var world: Dictionary = world_data["worlds"][world_index]
+	var colors: Array = world["palette"]
+	var bg := ColorRect.new()
+	bg.position = Vector2.ZERO
+	bg.size = Vector2(640,360)
+	bg.color = Color.from_string(colors[0], Color(0.04,0.03,0.08))
+	world_root.add_child(bg)
+	_draw_distant_silhouette(world_root, Color.from_string(colors[1],Color(0.2,0.1,0.3)))
+	_add_platform(world_root, Vector2(320,344), Vector2(640,32), Color(0.13,0.1,0.2))
+	# Each stage adds more gaps, platforms and hazards. Pattern is deterministic.
+	var hazard_count := 2 + world_index * 2 + level_index
+	for i in range(3 + world_index):
+		var px := 150.0 + i * (300.0 / max(1,2 + world_index))
+		var py := 270.0 - float((i + level_index) % 3) * 43.0
+		_add_platform(world_root, Vector2(px,py), Vector2(72,12), Color.from_string(colors[1],Color(0.3,0.2,0.4)))
+	for i in range(hazard_count):
+		var trap := Area2D.new()
+		trap.set_script(TRAP_SCRIPT)
+		trap.trap_kind = _trap_for_stage(i, world_index, level_index)
+		trap.position = Vector2(95.0 + (i % 9) * 55.0, 319.0 - float((i % 3) * 42))
+		trap.trap_triggered.connect(_on_trap_triggered)
+		world_root.add_child(trap)
+	# Exit gate
+	var exit_area := Area2D.new()
+	exit_area.position = Vector2(612,292)
+	var exit_shape := CollisionShape2D.new()
+	var exit_rect := RectangleShape2D.new()
+	exit_rect.size = Vector2(24,90)
+	exit_shape.shape = exit_rect
+	exit_area.add_child(exit_shape)
+	exit_area.body_entered.connect(func(body): if body == player: _next_level())
+	world_root.add_child(exit_area)
 	if is_instance_valid(player):
 		player.queue_free()
 	player = CharacterBody2D.new()
 	player.set_script(PLAYER_SCRIPT)
-	player.position = Vector2(42, 285)
-	add_child(player)
+	player.position = Vector2(38,285)
+	world_root.add_child(player)
 	_update_hud()
+
+func _add_platform(parent: Node2D, pos: Vector2, size: Vector2, tint: Color) -> void:
+	var body := StaticBody2D.new()
+	body.position = pos
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = size
+	shape.shape = rect
+	body.add_child(shape)
+	var visual := ColorRect.new()
+	visual.position = -size * 0.5
+	visual.size = size
+	visual.color = tint
+	body.add_child(visual)
+	parent.add_child(body)
+
+func _draw_distant_silhouette(parent: Node2D, tint: Color) -> void:
+	for i in range(9):
+		var tower := ColorRect.new()
+		tower.position = Vector2(i*82-12, 180 + float((i*37)%55))
+		tower.size = Vector2(34, 180 - float((i*37)%55))
+		tower.color = tint.darkened(0.28)
+		parent.add_child(tower)
+
+func _trap_for_stage(index: int, world: int, stage: int) -> String:
+	var pools := [
+		["spike","fake_safe","falling_floor"],
+		["spike","saw","falling_floor","lava_jet"],
+		["spike","saw","ambush","fake_safe"],
+		["saw","reverse_gravity","illusion","spike"],
+		["ice_spike","saw","falling_floor","fake_safe"],
+		["crusher","lava_jet","saw","ambush"],
+		["illusion","fake_safe","crusher","adaptive"]
+	]
+	return pools[world][(index + stage) % pools[world].size()]
+
+func _on_trap_triggered() -> void:
+	_die()
 
 func _update_hud() -> void:
 	if is_instance_valid(hud):
-		var world_name: String = WORLDS["worlds"][world_index]["name"]
-		hud.text = "SHADOWFALL   |   %s   |   Stage %02d/07   |   Deaths: %d" % [world_name, level_index + 1, deaths]
+		var world_name: String = world_data["worlds"][world_index]["name"]
+		hud.text = "SHADOWFALL  |  %s  |  Stage %02d/07  |  Deaths: %d" % [world_name, level_index+1, deaths]
 
 func _process(_delta: float) -> void:
 	if is_instance_valid(player) and player.global_position.y > 430:
 		_die()
-	if is_instance_valid(player) and player.global_position.x > 625:
-		_next_level()
 
 func _die() -> void:
+	if not is_instance_valid(player): return
 	deaths += 1
-	player.global_position = Vector2(42,285)
+	player.global_position = Vector2(38,285)
 	player.velocity = Vector2.ZERO
 	_update_hud()
 	message.text = "THE SHADOWS CLAIM YOU"
@@ -90,7 +140,7 @@ func _next_level() -> void:
 		level_index = 0
 		world_index = (world_index + 1) % 7
 	_build_level()
-	message.text = "WORLD UNLOCKED"
+	message.text = "WORLD SHIFT"
 	get_tree().create_timer(1.0).timeout.connect(func(): message.text = "")
 
 func _input(event: InputEvent) -> void:
