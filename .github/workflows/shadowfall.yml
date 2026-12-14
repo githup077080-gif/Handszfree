@@ -97,10 +97,24 @@ jobs:
           EOF
 
       - name: Import project and validate scripts
-        run: godot --headless --editor --path . --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee build-import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" build-import.log; then
+            echo "Godot reported script parse/load errors."
+            exit 1
+          fi
 
       - name: Run headless startup smoke test
-        run: timeout 30s godot --headless --path . --quit-after 5
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 30s godot --headless --path . --quit-after 5 2>&1 | tee startup-smoke.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR:" startup-smoke.log; then
+            echo "Godot startup smoke test reported errors."
+            exit 1
+          fi
 
       - name: Export Android debug APK
         run: |
