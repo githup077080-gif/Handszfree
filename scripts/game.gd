@@ -188,7 +188,7 @@ func _show_skin_select() -> void:
 		var row := i / 2
 		var x := 72.0 + float(col) * 280.0
 		var y := 100.0 + float(row) * 53.0
-		var caption := SKIN_NAMES[i]
+		var caption: String = SKIN_NAMES[i]
 		if i == selected_skin:
 			caption = "✓  " + caption + "  (EQUIPPED)"
 		_button(root, caption, Rect2(x, y, 230, 42), _select_skin.bind(i), false)
