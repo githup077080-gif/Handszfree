@@ -80,7 +80,7 @@ func _build_level() -> void:
 	# Each stage adds more gaps, platforms and hazards. Pattern is deterministic.
 	var hazard_count := 2 + world_index * 2 + level_index
 	for i in range(3 + world_index):
-		var px := 150.0 + i * (300.0 / max(1,2 + world_index))
+		var px: float = 150.0 + float(i) * (300.0 / float(max(1, 2 + world_index)))
 		var py := 270.0 - float((i + level_index) % 3) * 43.0
 		_add_platform(world_root, Vector2(px,py), Vector2(72,12), Color.from_string(colors[1],Color(0.3,0.2,0.4)))
 	for i in range(hazard_count):
