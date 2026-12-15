@@ -51,3 +51,10 @@ World 1 platform rendering now uses the authored nearest-neighbour masonry textu
 - Connected trap and enemy atlas regions to the OpenGL texture renderer with nearest-neighbour sampling.
 - Replaced primitive hazard/enemy silhouettes in the first playable slice with authored sprites and camera culling.
 - Added subtle animated fire intensity and enemy frame variation while keeping collision and AI data-driven.
+
+
+## Stage 11: atmospheric rendering upgrade
+- Added two parallax silhouette planes to create depth in the World 1 castle scene.
+- Added deterministic ambient ember and cold-mote particles without per-frame object allocation.
+- Added layered animated torch glow, subtle foreground fog, edge darkening, and a short damage flash overlay.
+- Effects render at the fixed 320x180 virtual resolution and use the existing pixel batch, keeping the implementation lightweight for Android devices.

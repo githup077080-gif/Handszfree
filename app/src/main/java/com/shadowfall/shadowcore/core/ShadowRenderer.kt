@@ -98,6 +98,7 @@ class ShadowRenderer(private val input: GameInput, context: Context) : GLSurface
         textures?.drawBackground()
         val renderer = batch ?: return
         renderer.begin(virtualWidth, virtualHeight)
+        drawParallaxAndAtmosphere(renderer)
         drawWorld(renderer)
         renderer.end()
 
@@ -105,6 +106,7 @@ class ShadowRenderer(private val input: GameInput, context: Context) : GLSurface
         drawTexturedHazardsAndEnemies()
         drawPlayerTexture()
         renderer.begin(virtualWidth, virtualHeight)
+        drawForegroundAtmosphere(renderer)
         drawHud(renderer)
         renderer.end()
     }
@@ -179,6 +181,71 @@ class ShadowRenderer(private val input: GameInput, context: Context) : GLSurface
                           red: Float, green: Float, blue: Float, alpha: Float = 1f) {
         r.rect(sx(x), sy(y), camera.worldToScreenSize(w), camera.worldToScreenSize(h),
             red, green, blue, alpha)
+    }
+
+    /**
+     * Low-cost layered silhouettes, drifting embers and localized torch glow.
+     * Everything is drawn in the 320x180 virtual resolution to preserve crisp pixels.
+     */
+    private fun drawParallaxAndAtmosphere(r: PixelSpriteBatch) {
+        val farDrift = (camera.x * 0.12f) % 360f
+        val nearDrift = (camera.x * 0.28f) % 420f
+
+        // Distant castle skyline: slow parallax layer.
+        for (i in -1..7) {
+            val x = i * 58f - farDrift
+            val h = 20f + ((i * 17 + 31) % 4) * 7f
+            r.rect(x, 108f - h, 34f, h + 72f, 0.035f, 0.025f, 0.065f, 0.48f)
+            r.rect(x + 8f, 101f - h, 4f, 9f, 0.055f, 0.035f, 0.085f, 0.5f)
+            r.rect(x + 22f, 96f - h, 4f, 13f, 0.055f, 0.035f, 0.085f, 0.5f)
+        }
+
+        // Closer broken walls create a second depth plane.
+        for (i in -1..8) {
+            val x = i * 49f - nearDrift
+            val h = 10f + ((i * 13 + 19) % 3) * 8f
+            r.rect(x, 145f - h, 28f, h + 35f, 0.055f, 0.035f, 0.075f, 0.38f)
+            r.rect(x + 5f, 140f - h, 3f, 7f, 0.08f, 0.045f, 0.09f, 0.42f)
+        }
+
+        // Animated torch glow, built from soft transparent pixel layers.
+        val flicker = 0.82f + 0.18f * sin(elapsed * 7.3f)
+        val torchX = sx(148f)
+        val torchY = sy(112f)
+        r.rect(torchX - 19f, torchY - 25f, 38f, 48f, 0.62f, 0.18f, 0.055f, 0.045f * flicker)
+        r.rect(torchX - 12f, torchY - 17f, 24f, 33f, 0.92f, 0.32f, 0.08f, 0.075f * flicker)
+        r.rect(torchX - 6f, torchY - 9f, 12f, 19f, 1f, 0.62f, 0.20f, 0.12f * flicker)
+
+        // Deterministic embers: no random allocations and no particle objects per frame.
+        repeat(22) { i ->
+            val speed = 3f + (i % 5) * 1.35f
+            val px = ((i * 47f + elapsed * speed) % 336f) - 8f
+            val baseY = (i * 29f) % 166f
+            val py = (baseY - elapsed * (5f + i % 4) + 180f) % 180f
+            val shimmer = 0.35f + 0.35f * (0.5f + 0.5f * sin(elapsed * 3f + i))
+            val size = if (i % 6 == 0) 2.5f else 1.5f
+            r.rect(px, py, size, size, 1f, 0.38f + (i % 3) * 0.12f, 0.12f, shimmer)
+        }
+
+        // Cold blue motes contrast with the warm embers.
+        repeat(9) { i ->
+            val px = ((i * 71f - elapsed * (2f + i % 3)) % 334f + 334f) % 334f
+            val py = (i * 37f + sin(elapsed * 0.8f + i * 2f) * 8f) % 176f
+            r.rect(px, py, 2f, 2f, 0.42f, 0.55f, 1f, 0.24f)
+        }
+    }
+
+    /** Subtle foreground fog and edge darkening, kept below the HUD draw pass. */
+    private fun drawForegroundAtmosphere(r: PixelSpriteBatch) {
+        val fogPulse = 0.5f + 0.5f * sin(elapsed * 0.55f)
+        r.rect(0f, 158f, 320f, 22f, 0.16f, 0.13f, 0.24f, 0.10f + fogPulse * 0.035f)
+        r.rect(0f, 168f, 320f, 12f, 0.045f, 0.035f, 0.075f, 0.22f)
+        r.rect(0f, 0f, 7f, 180f, 0.012f, 0.008f, 0.025f, 0.22f)
+        r.rect(313f, 0f, 7f, 180f, 0.012f, 0.008f, 0.025f, 0.22f)
+        if (flashTimer > 0f) {
+            val alpha = (flashTimer / 0.28f).coerceIn(0f, 1f) * 0.20f
+            r.rect(0f, 0f, 320f, 180f, 0.85f, 0.08f, 0.12f, alpha)
+        }
     }
 
     private fun drawWorld(r: PixelSpriteBatch) {
