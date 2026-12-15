@@ -49,6 +49,24 @@ class RuntimeEnemyTest {
         assertFalse(boss.alive)
     }
 
+    @Test fun bossAdvancesThroughThreeHealthPhases() {
+        val boss = RuntimeEnemy(EnemySpawn("world_1_boss", 100f, 128f, 50f, 160f))
+        assertEquals(BossPhase.ONE, boss.currentBossPhase)
+        repeat(4) { boss.takeDamage() }
+        boss.update(120f, 128f, false, 0.016f)
+        assertEquals(BossPhase.TWO, boss.currentBossPhase)
+        repeat(2) { boss.takeDamage() }
+        boss.update(120f, 128f, false, 0.016f)
+        assertEquals(BossPhase.THREE, boss.currentBossPhase)
+    }
+
+    @Test fun bossSignalsTelegraphBeforeItsFirstAttack() {
+        val boss = RuntimeEnemy(EnemySpawn("world_1_boss", 100f, 128f, 50f, 160f))
+        val first = boss.update(300f, 128f, false, 0.016f)
+        assertTrue(first.telegraphing)
+        assertFalse(first.attackedPlayer)
+    }
+
     @Test fun bossUsesLargerDetectionRangeAndCanDamagePlayer() {
         val boss = RuntimeEnemy(EnemySpawn("world_1_boss", 100f, 128f, 50f, 160f))
         val result = boss.update(105f, 128f, false, 0.016f)
