@@ -16,6 +16,7 @@ import com.shadowfall.shadowcore.studio.StudioProject
 import com.shadowfall.shadowcore.studio.SceneEditorView
 import com.shadowfall.shadowcore.studio.AssetStudioView
 import com.shadowfall.shadowcore.studio.AnimationStudioView
+import com.shadowfall.shadowcore.studio.CharacterStudioView
 
 class MainActivity : Activity() {
     private lateinit var root: FrameLayout
@@ -62,7 +63,15 @@ class MainActivity : Activity() {
     private fun openProject(project: StudioProject) {
         showingStudio = false
         val launchGame: (() -> Unit)? = if (project.id == "shadowfall") ({ showMenu() }) else null
-        setContentView(ProjectWorkspaceView(this, project, { showStudioHome() }, launchGame, { openSceneEditor(project) }, { openAssetStudio(project) }) { openAnimationStudio(project) })
+        setContentView(ProjectWorkspaceView(
+            this, project,
+            onBack = { showStudioHome() },
+            onLaunchShadowfall = launchGame,
+            onOpenEditor = { openSceneEditor(project) },
+            onOpenAssets = { openAssetStudio(project) },
+            onOpenAnimations = { openAnimationStudio(project) },
+            onOpenCharacters = { openCharacterStudio(project) }
+        ))
         applyImmersiveMode()
     }
 
@@ -73,6 +82,11 @@ class MainActivity : Activity() {
 
     private fun openAnimationStudio(project: StudioProject) {
         setContentView(AnimationStudioView(this, project) { openProject(project) })
+        applyImmersiveMode()
+    }
+
+    private fun openCharacterStudio(project: StudioProject) {
+        setContentView(CharacterStudioView(this, project) { openProject(project) })
         applyImmersiveMode()
     }
 
