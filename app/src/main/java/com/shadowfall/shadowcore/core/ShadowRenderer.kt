@@ -4,6 +4,7 @@ import android.content.Context
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import com.shadowfall.shadowcore.ai.RuntimeEnemy
+import com.shadowfall.shadowcore.ai.EnemyState
 import com.shadowfall.shadowcore.ai.BossAttackPattern
 import com.shadowfall.shadowcore.audio.AndroidAudioEngine
 import com.shadowfall.shadowcore.audio.AudioBus
@@ -72,6 +73,8 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
     private var flashTimer = 0f
     private val combat = CombatSystem()
     private val hitEnemiesThisSwing = mutableSetOf<RuntimeEnemy>()
+    private val bossTelegraphAudio = mutableSetOf<RuntimeEnemy>()
+    private val alertedEnemies = mutableSetOf<RuntimeEnemy>()
     private var wasAttacking = false
     private val audio = AndroidAudioEngine(
         context.applicationContext,
@@ -90,6 +93,7 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
             AudioCue.COLLECT to com.shadowfall.shadowcore.R.raw.sfx_collect,
             AudioCue.TRAP to com.shadowfall.shadowcore.R.raw.sfx_trap,
             AudioCue.ENEMY_ALERT to com.shadowfall.shadowcore.R.raw.sfx_enemy_alert,
+            AudioCue.BOSS_TELEGRAPH to com.shadowfall.shadowcore.R.raw.sfx_enemy_alert,
             AudioCue.BOSS_DEATH to com.shadowfall.shadowcore.R.raw.sfx_boss_death
         ),
         musicResources = mapOf("world_01" to com.shadowfall.shadowcore.R.raw.music_world_01)
@@ -159,7 +163,9 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
         val move = (if (controls.right) 1f else 0f) - (if (controls.left) 1f else 0f)
         if (move != 0f) facing = move
         val jumpPressed = controls.jump && !jumpWasDown
+        val wasGrounded = player.grounded
         motor.update(player, move, jumpPressed, dt, colliders)
+        if (!wasGrounded && player.grounded) audio.play(AudioEvent(AudioCue.LAND))
         if (jumpPressed) audio.play(AudioEvent(AudioCue.JUMP))
         jumpWasDown = controls.jump
         combat.update(dt)
@@ -196,6 +202,12 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
                 playerAttacking = combat.isAttackActive,
                 deltaSeconds = dt
             )
+            if (result.telegraphing) {
+                if (bossTelegraphAudio.add(enemy)) audio.play(AudioEvent(AudioCue.BOSS_TELEGRAPH))
+            } else bossTelegraphAudio.remove(enemy)
+            if (result.state == EnemyState.ALERT) {
+                if (alertedEnemies.add(enemy)) audio.play(AudioEvent(AudioCue.ENEMY_ALERT))
+            } else alertedEnemies.remove(enemy)
             if (combat.isAttackActive && !hitEnemiesThisSwing.contains(enemy)) {
                 val attackLeft = if (facing > 0f) player.position.x + player.width else player.position.x - 30f
                 val attackRight = if (facing > 0f) player.position.x + player.width + 30f else player.position.x
