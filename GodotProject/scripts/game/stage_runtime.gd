@@ -30,7 +30,7 @@ func _process(_delta: float) -> void:
 	if _camera == null:
 		return
 	for i in range(_backgrounds.size()):
-		_backgrounds[i].position.x = _camera.global_position.x * 0.22 + 320.0 + float(i) * 640.0
+		_backgrounds[i].position.x = _camera.global_position.x * 0.22 + 320.0 + float(i - 1) * 640.0
 
 func _on_stage_loaded(stage_data: Dictionary) -> void:
 	_build_forgotten_castle()
@@ -49,11 +49,11 @@ func _build_forgotten_castle() -> void:
 	_build_hud()
 
 func _build_background() -> void:
-	for i in range(6):
+	for i in range(7):
 		var bg := Sprite2D.new()
 		bg.texture = ART.background_texture(1701 + i)
 		bg.centered = true
-		bg.position = Vector2(320 + i * 640, 180)
+		bg.position = Vector2(320 + (i - 1) * 640, 180)
 		bg.z_index = -100
 		bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		add_child(bg)
