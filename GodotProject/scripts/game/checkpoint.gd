@@ -7,5 +7,5 @@ func _ready() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if activated or not body.is_in_group("player"): return
 	activated = true
-	checkpoint_activated.emit(global_position + Vector2(0, -24))
+	checkpoint_activated.emit(global_position + Vector2(0, 19))
 	AudioService.play_sfx(&"checkpoint")
