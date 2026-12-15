@@ -11,7 +11,7 @@ import java.nio.FloatBuffer
 
 /** GPU texture renderer for authored pixel-art assets. */
 class GameTextureRenderer(private val context: Context) {
-    private val textures = IntArray(2)
+    private val textures = IntArray(4)
     private val vbo = IntArray(1)
     private val vertices: FloatBuffer = ByteBuffer.allocateDirect(6 * 4 * 4)
         .order(ByteOrder.nativeOrder()).asFloatBuffer()
@@ -26,20 +26,33 @@ class GameTextureRenderer(private val context: Context) {
         GLES30.glGenBuffers(1, vbo, 0)
         textures[0] = loadTexture(R.drawable.world1_castle_background)
         textures[1] = loadTexture(R.drawable.player_atlas)
+        textures[2] = loadTexture(R.drawable.world1_platform_strip)
+        textures[3] = loadTexture(R.drawable.world1_demon_boss)
     }
 
-    fun drawBackground() {
-        draw(textures[0], 0f, 0f, 320f, 180f, 0f, 0f, 1f, 1f)
-    }
+    fun drawBackground() = draw(textures[0], 0f, 0f, 320f, 180f, 0f, 0f, 1f, 1f)
 
     fun drawPlayer(x: Float, y: Float, width: Float, height: Float,
                    column: Int, row: Int, flipX: Boolean) {
-        val u0 = column.coerceIn(0, 3) / 4f
-        val u1 = (column.coerceIn(0, 3) + 1) / 4f
-        val v0 = row.coerceIn(0, 3) / 4f
-        val v1 = (row.coerceIn(0, 3) + 1) / 4f
+        val col = column.coerceIn(0, 3)
+        val r = row.coerceIn(0, 3)
+        val u0 = col / 4f
+        val u1 = (col + 1) / 4f
+        val v0 = r / 4f
+        val v1 = (r + 1) / 4f
         draw(textures[1], x, y, width, height,
             if (flipX) u1 else u0, v0, if (flipX) u0 else u1, v1)
+    }
+
+    /** Authored World 1 masonry strip, rendered with nearest-neighbour filtering. */
+    fun drawPlatform(x: Float, y: Float, width: Float, height: Float) {
+        draw(textures[2], x, y, width, height, 0f, 0f, 1f, 1f)
+    }
+
+    /** Reserved for the World 1 demon boss encounter. */
+    fun drawDemonBoss(x: Float, y: Float, width: Float, height: Float, flipX: Boolean = false) {
+        draw(textures[3], x, y, width, height,
+            if (flipX) 1f else 0f, 0f, if (flipX) 0f else 1f, 1f)
     }
 
     fun release() {
