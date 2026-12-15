@@ -62,12 +62,25 @@ class PhysicsWorld(
         val steps = kotlin.math.ceil(travel / maxSubstepDistance)
             .toInt().coerceIn(1, maxSubsteps)
         val subDt = dt / steps
+        val wasGrounded = body.grounded
         body.grounded = false
 
         repeat(steps) {
             body.velocity.y += gravity * body.gravityScale * subDt
             moveX(body, body.velocity.x * subDt, colliders)
             moveY(body, body.velocity.y * subDt, colliders)
+        }
+
+        // Preserve floor contact when standing still; otherwise gravity would
+        // clear grounded every frame and make a stationary player unable to jump.
+        if (wasGrounded && body.velocity.y >= 0f && !body.grounded) {
+            body.grounded = colliders.any { collider ->
+                canCollide(body, collider) &&
+                    kotlin.math.abs(body.bounds.bottom - collider.bounds.top) <= 0.001f &&
+                    body.bounds.right > collider.bounds.left &&
+                    body.bounds.left < collider.bounds.right
+            }
+            if (body.grounded) body.velocity.y = 0f
         }
     }
 
