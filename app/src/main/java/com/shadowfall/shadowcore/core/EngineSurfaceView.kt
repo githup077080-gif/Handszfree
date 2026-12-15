@@ -3,12 +3,14 @@ package com.shadowfall.shadowcore.core
 import android.content.Context
 import android.opengl.GLSurfaceView
 import android.view.MotionEvent
+import android.view.HapticFeedbackConstants
 import com.shadowfall.shadowcore.levels.LevelDefinition
 import com.shadowfall.shadowcore.ui.GameSettings
 import kotlin.math.min
 
 class EngineSurfaceView(context: Context, level: LevelDefinition, settings: GameSettings) : GLSurfaceView(context) {
     private val gameInput = GameInput()
+    private val gameSettings = settings
     private lateinit var gameRenderer: ShadowRenderer
 
     init {
@@ -24,6 +26,9 @@ class EngineSurfaceView(context: Context, level: LevelDefinition, settings: Game
     override fun onResume() { super.onResume(); if (::gameRenderer.isInitialized) gameRenderer.resumeAudio() }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (gameSettings.vibration && event.actionMasked == MotionEvent.ACTION_DOWN) {
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        }
         var left = false
         var right = false
         var jump = false
