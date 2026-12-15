@@ -4,6 +4,7 @@ import android.content.Context
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import com.shadowfall.shadowcore.ai.RuntimeEnemy
+import com.shadowfall.shadowcore.ai.BossAttackPattern
 import com.shadowfall.shadowcore.audio.AndroidAudioEngine
 import com.shadowfall.shadowcore.audio.AudioBus
 import com.shadowfall.shadowcore.audio.AudioChannel
@@ -192,8 +193,18 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
             if (result.attackedPlayer && combat.damagePlayer()) {
                 audio.play(AudioEvent(AudioCue.HIT))
                 playerAnimation.hurt()
-                player.velocity.x = if (player.position.x < enemy.x) -115f else 115f
-                player.velocity.y = -175f
+                val bossPattern = result.bossAttackPattern
+                val knockback = when (bossPattern) {
+                    BossAttackPattern.DASH -> 190f
+                    BossAttackPattern.GROUND_SLAM -> 75f
+                    else -> 115f
+                }
+                player.velocity.x = if (player.position.x < enemy.x) -knockback else knockback
+                player.velocity.y = when (bossPattern) {
+                    BossAttackPattern.GROUND_SLAM -> -260f
+                    BossAttackPattern.DASH -> -95f
+                    else -> -175f
+                }
                 if (combat.isPlayerDead) respawn()
             }
         }
