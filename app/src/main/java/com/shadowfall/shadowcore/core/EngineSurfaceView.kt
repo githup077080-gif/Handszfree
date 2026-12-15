@@ -4,6 +4,7 @@ import android.content.Context
 import android.opengl.GLSurfaceView
 import android.view.MotionEvent
 import kotlin.math.max
+import kotlin.math.min
 
 class EngineSurfaceView(context: Context) : GLSurfaceView(context) {
     private val gameInput = GameInput()
@@ -21,20 +22,26 @@ class EngineSurfaceView(context: Context) : GLSurfaceView(context) {
         var right = false
         var jump = false
         var attack = false
+
+        // Match the renderer's centered integer-scale viewport, including letterboxing.
+        val scale = min(width / 320, height / 180).coerceAtLeast(1).toFloat()
+        val viewportWidth = 320f * scale
+        val viewportHeight = 180f * scale
+        val offsetX = (width - viewportWidth) / 2f
+        val offsetY = (height - viewportHeight) / 2f
         val skipIndex = if (event.actionMasked == MotionEvent.ACTION_UP ||
             event.actionMasked == MotionEvent.ACTION_POINTER_UP) event.actionIndex else -1
 
         for (i in 0 until event.pointerCount) {
             if (i == skipIndex) continue
-            val x = event.getX(i) / max(width.toFloat(), 1f) * 320f
-            val y = event.getY(i) / max(height.toFloat(), 1f) * 180f
-            if (y >= 126f) {
-                when {
-                    x in 8f..58f -> left = true
-                    x in 62f..112f -> right = true
-                    x in 180f..238f -> attack = true
-                    x in 246f..316f -> jump = true
-                }
+            val x = (event.getX(i) - offsetX) / scale
+            val y = (event.getY(i) - offsetY) / scale
+            if (x !in 0f..320f || y !in 0f..180f || y < 126f) continue
+            when {
+                x in 8f..58f -> left = true
+                x in 62f..112f -> right = true
+                x in 180f..238f -> attack = true
+                x in 246f..316f -> jump = true
             }
         }
         gameInput.set(GameInputSnapshot(left, right, jump, attack))
