@@ -4,7 +4,6 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.SoundPool
-import androidx.annotation.RawRes
 
 /**
  * Android playback adapter. Supply actual raw resource IDs from the game asset pack.
@@ -13,8 +12,8 @@ import androidx.annotation.RawRes
 class AndroidAudioEngine(
     context: Context,
     private val bus: AudioBus = AudioBus(),
-    @RawRes soundResources: Map<AudioCue, Int> = emptyMap(),
-    @RawRes musicResources: Map<String, Int> = emptyMap()
+    soundResources: Map<AudioCue, Int> = emptyMap(),
+    musicResources: Map<String, Int> = emptyMap()
 ) {
     private val appContext = context.applicationContext
     private val soundPool: SoundPool
