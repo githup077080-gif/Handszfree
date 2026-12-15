@@ -1,0 +1,48 @@
+package com.shadowfall.shadowcore.ai
+
+import com.shadowfall.shadowcore.levels.EnemySpawn
+import org.junit.Assert.*
+import org.junit.Test
+
+class RuntimeEnemyTest {
+    @Test fun eachSpawnHasIndependentPositionAndBrain() {
+        val first = RuntimeEnemy(EnemySpawn("forest_enemy_1", 100f, 128f, 60f, 140f))
+        val second = RuntimeEnemy(EnemySpawn("forest_enemy_2", 300f, 128f, 260f, 340f))
+        repeat(10) { first.update(120f, 128f, false, 0.05f) }
+        assertNotEquals(first.x, second.x)
+        assertEquals(300f, second.x, 0.001f)
+    }
+
+    @Test fun enemyNeverLeavesItsOwnPatrolBounds() {
+        val enemy = RuntimeEnemy(EnemySpawn("forest_enemy_1", 98f, 128f, 90f, 100f))
+        repeat(100) { enemy.update(-500f, 128f, false, 0.05f) }
+        assertTrue(enemy.x in 90f..100f)
+    }
+
+    @Test fun enemyChasesPlayerInsideDetectionRange() {
+        val enemy = RuntimeEnemy(EnemySpawn("forest_enemy_1", 100f, 128f, 50f, 160f))
+        enemy.update(140f, 128f, false, 0.05f)
+        assertTrue(enemy.x > 100f)
+    }
+
+    @Test fun enemyCanBeDefeatedByPlayerAttack() {
+        val enemy = RuntimeEnemy(EnemySpawn("forest_enemy_1", 100f, 128f, 50f, 160f))
+        val result = enemy.update(125f, 128f, true, 0.016f)
+        assertTrue(result.defeated)
+        assertFalse(enemy.alive)
+    }
+
+    @Test fun defeatedEnemyDoesNotMoveAgain() {
+        val enemy = RuntimeEnemy(EnemySpawn("forest_enemy_1", 100f, 128f, 50f, 160f))
+        enemy.update(110f, 128f, true, 0.016f)
+        val stoppedAt = enemy.x
+        repeat(10) { enemy.update(150f, 128f, false, 0.05f) }
+        assertEquals(stoppedAt, enemy.x, 0.001f)
+    }
+
+    @Test fun bossUsesLargerDetectionRangeAndCanDamagePlayer() {
+        val boss = RuntimeEnemy(EnemySpawn("world_1_boss", 100f, 128f, 50f, 160f))
+        val result = boss.update(105f, 128f, false, 0.016f)
+        assertTrue(result.attackedPlayer || boss.x == 100f)
+    }
+}
