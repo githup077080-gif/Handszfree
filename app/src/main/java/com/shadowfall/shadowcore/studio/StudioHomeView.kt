@@ -80,7 +80,8 @@ class ProjectWorkspaceView(
     private val onBack: () -> Unit,
     private val onLaunchShadowfall: (() -> Unit)? = null,
     private val onOpenEditor: () -> Unit = {},
-    private val onOpenAssets: () -> Unit = {}
+    private val onOpenAssets: () -> Unit = {},
+    private val onOpenAnimations: () -> Unit = {}
 ) : LinearLayout(context) {
     init {
         orientation = VERTICAL; gravity = Gravity.CENTER; setPadding(28, 24, 28, 24)
@@ -98,6 +99,7 @@ class ProjectWorkspaceView(
         })
         addView(Button(context).apply { text = "OPEN SCENE EDITOR"; isAllCaps = false; setOnClickListener { onOpenEditor() } })
         addView(Button(context).apply { text = "ASSET LIBRARY"; isAllCaps = false; setOnClickListener { onOpenAssets() } })
+        addView(Button(context).apply { text = "ANIMATION STUDIO"; isAllCaps = false; setOnClickListener { onOpenAnimations() } })
         if (onLaunchShadowfall != null) addView(Button(context).apply {
             text = "OPEN SHADOWFALL CAMPAIGN"; isAllCaps = false; setOnClickListener { onLaunchShadowfall.invoke() }
         })
