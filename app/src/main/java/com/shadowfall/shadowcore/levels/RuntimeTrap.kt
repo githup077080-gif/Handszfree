@@ -38,7 +38,9 @@ class RuntimeTrap(val definition: TrapDefinition) {
             }
             TrapKind.CRUMBLING_FLOOR -> {
                 val floor = Aabb(base.x, base.y, base.x + base.width, base.y + base.height)
-                if (player.overlaps(floor)) collapseTimer += dt
+                val horizontalContact = player.right > base.x && player.left < base.x + base.width
+                val touchingTop = abs(player.bottom - base.y) <= 6f
+                if (horizontalContact && (player.overlaps(floor) || touchingTop)) collapseTimer += dt
                 collapseTimer >= 0.35f && player.overlaps(floor)
             }
         }
