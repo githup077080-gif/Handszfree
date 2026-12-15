@@ -33,6 +33,14 @@ class EngineSurfaceView(context: Context, level: LevelDefinition, settings: Game
         val viewportHeight = 180f * scale
         val offsetX = (width - viewportWidth) / 2f
         val offsetY = (height - viewportHeight) / 2f
+        if (event.actionMasked == MotionEvent.ACTION_UP) {
+            val tapX = (event.x - offsetX) / scale
+            val tapY = (event.y - offsetY) / scale
+            if (tapX in 278f..320f && tapY in 0f..34f) {
+                gameInput.set(GameInputSnapshot(pause = true))
+                return true
+            }
+        }
         val skipIndex = if (event.actionMasked == MotionEvent.ACTION_UP ||
             event.actionMasked == MotionEvent.ACTION_POINTER_UP) event.actionIndex else -1
 
