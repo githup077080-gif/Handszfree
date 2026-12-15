@@ -7,7 +7,7 @@ import com.shadowfall.shadowcore.ai.EnemyBrain
 import com.shadowfall.shadowcore.ai.EnemyConfig
 import com.shadowfall.shadowcore.ai.EnemyPerception
 import com.shadowfall.shadowcore.ai.EnemyState
-import com.shadowfall.shadowcore.levels.ShadowfallCampaign
+import com.shadowfall.shadowcore.levels.LevelDefinition
 import com.shadowfall.shadowcore.levels.TrapKind
 import com.shadowfall.shadowcore.physics.Aabb
 import com.shadowfall.shadowcore.physics.PhysicsBody
@@ -26,7 +26,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** First playable slice using authored character and World 1 background textures. */
-class ShadowRenderer(private val input: GameInput, context: Context) : GLSurfaceView.Renderer {
+class ShadowRenderer(private val input: GameInput, context: Context, private val level: LevelDefinition) : GLSurfaceView.Renderer {
     private val virtualWidth = 320
     private val virtualHeight = 180
     private val camera = PixelCamera(virtualWidth, virtualHeight)
@@ -37,7 +37,6 @@ class ShadowRenderer(private val input: GameInput, context: Context) : GLSurface
     private var elapsed = 0f
     private var lastFrameNanos = 0L
 
-    private val level = ShadowfallCampaign.level(0, 1)!!
     private val physics = PhysicsWorld(gravity = 1550f)
     private val platforms = level.layout.platforms.map {
         StaticCollider(Aabb(it.x, it.y, it.x + it.width, it.y + it.height))
