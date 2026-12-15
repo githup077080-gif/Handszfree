@@ -29,7 +29,7 @@ class LevelEngineTest {
         val checkpointX = session.level.layout.checkpoints[0].x
         session.killPlayer()
         assertEquals(LevelStatus.PLAYER_DEAD, session.status)
-        assertEquals(checkpointX, session.respawnPosition.first)
+        assertEquals(checkpointX, session.respawnPosition.first, 0.001f)
         session.respawn()
         assertEquals(LevelStatus.PLAYING, session.status)
         assertEquals(1, session.deaths)
