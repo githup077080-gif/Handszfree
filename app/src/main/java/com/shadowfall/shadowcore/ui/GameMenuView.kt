@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.*
 import com.shadowfall.shadowcore.levels.LevelDefinition
 import com.shadowfall.shadowcore.levels.ShadowfallCampaign
+import com.shadowfall.shadowcore.levels.CampaignProgressStore
 
 data class GameSettings(
     val language: String = "en", val graphics: String = "high",
@@ -34,6 +35,7 @@ class GameMenuView(context: Context, private val onStartGame: (LevelDefinition, 
     private val app = context
     private var settings = GameSettings.load(context)
     private var selectedWorld = 0
+    private val campaignProgress = CampaignProgressStore(context)
     private val panel = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(28,24,28,36)
@@ -66,6 +68,7 @@ class GameMenuView(context: Context, private val onStartGame: (LevelDefinition, 
         panel.addView(action(t("PLAY","شروع بازی","لوبه پیل","ابدأ اللعب")) { showWorlds() })
         panel.addView(action(t("SETTINGS","تنظیمات","امستنې","الإعدادات")) { showSettings() })
         panel.addView(action(t("CAMPAIGN","کمپین","کمپاین","الحملة")) { showWorlds() })
+        panel.addView(label(t("Progress: ","پیشرفت: ","پرمختګ: ","التقدم: ")+campaignProgress.completedCount()+"/100",14f,Color.rgb(180,150,210)))
         panel.addView(label("MOTHER JANDH ENJOY  •  SHADOWCORE",12f,Color.GRAY))
     }
 
@@ -87,8 +90,18 @@ class GameMenuView(context: Context, private val onStartGame: (LevelDefinition, 
         for(stage in 1..ShadowfallCampaign.stageCounts[selectedWorld]) {
             val level=ShadowfallCampaign.level(selectedWorld,stage) ?: continue
             val boss=if(level.kind.name=="BOSS") " • BOSS" else ""
-            val text=stage.toString().padStart(2,'0')+" | "+level.title+" | "+t("Difficulty","سختی","ستونزمنتیا","الصعوبة")+" "+level.difficulty+boss
-            panel.addView(action(text) { onStartGame(level,settings) })
+            val unlocked = campaignProgress.isUnlocked(level)
+            val completed = campaignProgress.isCompleted(level)
+            val state = when {
+                completed -> " ✓"
+                !unlocked -> " 🔒"
+                else -> ""
+            }
+            val text=stage.toString().padStart(2,'0')+" | "+level.title+" | "+t("Difficulty","سختی","ستونزمنتیا","الصعوبة")+" "+level.difficulty+boss+state
+            val stageButton = action(text) { if (unlocked) onStartGame(level,settings) }
+            stageButton.isEnabled = unlocked
+            stageButton.alpha = if (unlocked) 1f else 0.42f
+            panel.addView(stageButton)
         }
         panel.addView(action(t("BACK TO WORLDS","بازگشت به جهان‌ها","نړۍ ته ستنېدل","العودة للعوالم")) { showWorlds() })
     }
