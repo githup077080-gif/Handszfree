@@ -41,3 +41,6 @@ ShadowCore now includes a channel-based audio bus, music transition director, an
 - `player_atlas.png`: 4x4 transparent animation atlas for the original hooded red-cloaked swordsman. Rows are idle, run, airborne, and attack; each row contains four frames.
 - `world1_castle_background.png`: hand-selected, palette-reduced World 1 castle/moon/waterfall background image. It is rendered as a nearest-filtered texture rather than being recreated from colored rectangles.
 - `GameTextureRenderer` loads and draws these assets through OpenGL ES 3.0 with nearest-neighbor filtering.
+
+
+World 1 platform rendering now uses the authored nearest-neighbour masonry texture in the active gameplay renderer. The platform draw pass is camera-culled to keep off-screen geometry out of the texture submission path.
