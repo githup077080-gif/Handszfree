@@ -128,7 +128,10 @@ class SplashScreenView(context: Context, private val onStart: (View) -> Unit) : 
         paint.textSize = 17f
         paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
         paint.color = Color.rgb(202, 169, 255)
-        canvas.drawText("GAME STUDIO  •  CRAFTING WORLDS BEYOND SHADOWS", 480f, 390f, paint)
+        canvas.drawText("MOTHER JANDH ENJOY  •  GAME STUDIO", 480f, 390f, paint)
+        paint.textSize = 12f
+        paint.color = Color.rgb(170, 145, 205)
+        canvas.drawText("ENGINE VERSION 1.0.0", 480f, 410f, paint)
 
         paint.textSize = 19f
         paint.color = Color.WHITE
