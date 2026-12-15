@@ -101,6 +101,7 @@ class ShadowRenderer(private val input: GameInput, context: Context) : GLSurface
         drawWorld(renderer)
         renderer.end()
 
+        drawTexturedPlatforms()
         drawPlayerTexture()
         renderer.begin(virtualWidth, virtualHeight)
         drawHud(renderer)
@@ -181,14 +182,9 @@ class ShadowRenderer(private val input: GameInput, context: Context) : GLSurface
 
     private fun drawWorld(r: PixelSpriteBatch) {
         // Platforms, hazards and exit remain data-driven; background is a real image asset.
-        level.layout.platforms.forEachIndexed { index, p ->
-            worldRect(r, p.x, p.y, p.width, p.height, 0.20f, 0.12f, 0.16f)
-            worldRect(r, p.x, p.y, p.width, 3f, 0.48f, 0.25f, 0.22f)
-            if (index % 2 == 0) worldRect(r, p.x + 8f, p.y + 5f, 5f, 2f,
-                0.30f, 0.22f, 0.25f)
-        }
-        worldRect(r, 0f, 170f, level.layout.width, 20f, 0.13f, 0.075f, 0.11f)
-        worldRect(r, 0f, 170f, level.layout.width, 3f, 0.48f, 0.23f, 0.20f)
+        // Platform and ground artwork is drawn from authored PNG textures after the
+        // primitive hazard pass, so level geometry remains data-driven.
+
 
         level.layout.traps.forEach { trap ->
             val color = when (trap.kind) {
@@ -223,6 +219,23 @@ class ShadowRenderer(private val input: GameInput, context: Context) : GLSurface
             worldRect(r, enemyX - 5f, 151f, 4f, 3f, 0.12f, 0.04f, 0.08f)
             worldRect(r, enemyX + 1f, 151f, 4f, 3f, 0.12f, 0.04f, 0.08f)
         }
+    }
+
+    private fun drawTexturedPlatforms() {
+        val textureRenderer = textures ?: return
+        val left = camera.x - virtualWidth / 2f - 64f
+        val right = camera.x + virtualWidth / 2f + 64f
+        level.layout.platforms.forEach { p ->
+            if (p.x + p.width < left || p.x > right) return@forEach
+            textureRenderer.drawPlatform(
+                sx(p.x), sy(p.y), camera.worldToScreenSize(p.width),
+                camera.worldToScreenSize(p.height)
+            )
+        }
+        textureRenderer.drawPlatform(
+            sx(0f), sy(170f), camera.worldToScreenSize(level.layout.width),
+            camera.worldToScreenSize(20f)
+        )
     }
 
     private fun drawPlayerTexture() {
