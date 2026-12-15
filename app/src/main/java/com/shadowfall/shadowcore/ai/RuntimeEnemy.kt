@@ -22,6 +22,19 @@ class RuntimeEnemy(
         private set
     var alive: Boolean = true
         private set
+    var health: Int = if (type.contains("boss", true)) 8 else 2
+        private set
+
+    fun takeDamage(amount: Int = 1): Boolean {
+        if (!alive || amount <= 0) return false
+        health = (health - amount).coerceAtLeast(0)
+        if (health == 0) {
+            alive = false
+            brain.markDead()
+            return true
+        }
+        return false
+    }
 
     private val isBoss = type.contains("boss", ignoreCase = true)
     private val variantSpeed = when {
@@ -74,11 +87,6 @@ class RuntimeEnemy(
         }
 
         val verticallyAligned = abs(playerY - y) < (if (isBoss) 42f else 34f)
-        if (playerAttacking && distance <= (if (isBoss) 54f else 42f) && verticallyAligned) {
-            alive = false
-            brain.markDead()
-            return EnemyRuntimeUpdate(EnemyState.DEAD, defeated = true)
-        }
         val hitPlayer = decision.shouldAttack &&
             abs(playerX - x) <= (if (isBoss) 28f else 18f) && verticallyAligned
         return EnemyRuntimeUpdate(decision.state, attackedPlayer = hitPlayer)
