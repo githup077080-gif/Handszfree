@@ -38,7 +38,7 @@ class PhysicsWorldTest {
     }
 
     @Test fun touchingEdgesAreNotOverlapping() {
-        assertFalse(Aabb(0f, 0f, 10f, 10f).overlaps(Aabb(10f, 0f, 20f, 10f)))
+        assertFalse(Aabb(0f, 0f, 10f, 10f).overlaps(Aabb(10f, 0f, 20f, 20f)))
     }
 
     @Test fun gravityMovesBodyDownward() {
@@ -46,5 +46,33 @@ class PhysicsWorldTest {
         PhysicsWorld().step(body, 0.05f)
         assertTrue(body.position.y > 0f)
         assertTrue(body.velocity.y > 0f)
+    }
+
+    @Test fun motorAcceleratesInsteadOfInstantlyChangingSpeed() {
+        val body = PhysicsBody(Vec2(0f, 0f), gravityScale = 0f, grounded = true)
+        val motor = PlayerMotor(PhysicsWorld(gravity = 0f), runSpeed = 100f, groundAcceleration = 500f)
+        motor.update(body, 1f, false, 0.02f)
+        assertEquals(10f, body.velocity.x, 0.001f)
+    }
+
+    @Test fun motorAppliesGroundFrictionWhenInputReleased() {
+        val body = PhysicsBody(Vec2(0f, 0f), Vec2(80f, 0f), gravityScale = 0f, grounded = true)
+        val motor = PlayerMotor(PhysicsWorld(gravity = 0f), groundFriction = 500f)
+        motor.update(body, 0f, false, 0.02f)
+        assertEquals(70f, body.velocity.x, 0.001f)
+    }
+
+    @Test fun jumpBufferTriggersWhenGrounded() {
+        val body = PhysicsBody(Vec2(0f, 80f), gravityScale = 0f, grounded = true, width = 10f, height = 20f)
+        val motor = PlayerMotor(PhysicsWorld(gravity = 0f), jumpSpeed = 300f)
+        motor.update(body, 0f, true, 0.016f)
+        assertTrue(body.velocity.y < 0f)
+        assertFalse(body.grounded)
+    }
+
+    @Test fun fallingSpeedIsCapped() {
+        val body = PhysicsBody(Vec2(0f, 0f), Vec2(0f, 2000f), gravityScale = 1f)
+        PhysicsWorld(gravity = 1800f, terminalVelocity = 700f).step(body, 0.05f)
+        assertTrue(body.velocity.y <= 700f)
     }
 }
