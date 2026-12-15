@@ -63,8 +63,8 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
     private var deaths = 0
     private var completed = false
     private var flashTimer = 0f
-    private var attackTimer = 0f
-
+    private val combat = CombatSystem()
+    private val hitEnemiesThisSwing = mutableSetOf<RuntimeEnemy>()
     private var wasAttacking = false
     private val audio = AndroidAudioEngine(
         context.applicationContext,
@@ -149,13 +149,13 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
         motor.update(player, move, jumpPressed, dt, colliders)
         if (jumpPressed) audio.play(AudioEvent(AudioCue.JUMP))
         jumpWasDown = controls.jump
-        if (controls.attack && !wasAttacking) {
-            attackTimer = 0.24f
+        combat.update(dt)
+        if (controls.attack && !wasAttacking && combat.beginAttack()) {
+            hitEnemiesThisSwing.clear()
             playerAnimation.attack()
             audio.play(AudioEvent(AudioCue.ATTACK))
         }
         wasAttacking = controls.attack
-        attackTimer = (attackTimer - dt).coerceAtLeast(0f)
         playerAnimation.update(player, dt)
 
         val hitTrap = level.layout.traps.any { trap ->
@@ -175,15 +175,26 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
             val result = enemy.update(
                 playerX = player.position.x,
                 playerY = player.position.y,
-                playerAttacking = attackTimer > 0f,
+                playerAttacking = combat.isAttackActive,
                 deltaSeconds = dt
             )
-            if (result.defeated) {
-                audio.play(AudioEvent(if (enemy.type.contains("boss", true)) AudioCue.BOSS_DEATH else AudioCue.HIT))
+            if (combat.isAttackActive && !hitEnemiesThisSwing.contains(enemy)) {
+                val attackLeft = if (facing > 0f) player.position.x + player.width else player.position.x - 30f
+                val attackRight = if (facing > 0f) player.position.x + player.width + 30f else player.position.x
+                val attackBox = Aabb(attackLeft, player.position.y + 2f, attackRight, player.position.y + player.height - 2f)
+                val enemyBox = Aabb(enemy.x, enemy.y, enemy.x + 24f, enemy.y + 28f)
+                if (attackBox.overlaps(enemyBox)) {
+                    hitEnemiesThisSwing.add(enemy)
+                    if (enemy.takeDamage()) audio.play(AudioEvent(if (enemy.type.contains("boss", true)) AudioCue.BOSS_DEATH else AudioCue.HIT))
+                    else audio.play(AudioEvent(AudioCue.HIT))
+                }
             }
-            if (result.attackedPlayer) {
+            if (result.attackedPlayer && combat.damagePlayer()) {
                 audio.play(AudioEvent(AudioCue.HIT))
-                respawn()
+                playerAnimation.hurt()
+                player.velocity.x = if (player.position.x < enemy.x) -115f else 115f
+                player.velocity.y = -175f
+                if (combat.isPlayerDead) respawn()
             }
         }
 
@@ -195,6 +206,7 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
 
     private fun respawn() {
         deaths++
+        combat.restorePlayer()
         audio.play(AudioEvent(AudioCue.DEATH))
         player.position.x = checkpointX
         player.position.y = checkpointY
@@ -371,9 +383,9 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
     private fun drawHud(r: PixelSpriteBatch) {
         r.rect(5f, 5f, 98f, 15f, 0.025f, 0.018f, 0.04f, 0.88f)
         r.rect(9f, 9f, 8f, 7f, 0.75f, 0.12f, 0.18f)
-        repeat(3) { i -> r.rect(21f + i * 8f, 9f, 5f, 7f,
-            if (i < max(0, 3 - deaths % 4)) 0.82f else 0.18f,
-            if (i < max(0, 3 - deaths % 4)) 0.18f else 0.12f, 0.20f) }
+        repeat(combat.maximumHealth) { i -> r.rect(21f + i * 8f, 9f, 5f, 7f,
+            if (i < combat.playerHealth) 0.82f else 0.18f,
+            if (i < combat.playerHealth) 0.18f else 0.12f, 0.20f) }
         r.rect(51f, 9f, 45f, 2f, 0.34f, 0.22f, 0.42f)
         val progress = (player.position.x / level.layout.width).coerceIn(0f, 1f)
         r.rect(51f, 9f, 45f * progress, 2f, 0.75f, 0.38f, 0.92f, 1f)
