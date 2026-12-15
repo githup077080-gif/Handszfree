@@ -31,7 +31,7 @@ class AudioEngineTest {
     }
 
     @Test fun musicDirectorFadesInAndStops() {
-        val director = MusicDirector(AudioBus())
+        val director = MusicDirector(AudioBus(AudioSettings(musicVolume = 1f)))
         director.play(MusicRequest("world_01", fadeInSeconds = 2f))
         assertEquals(0f, director.update(0f).volume, 0.001f)
         assertEquals(0.5f, director.update(1f).volume, 0.001f)
@@ -42,7 +42,7 @@ class AudioEngineTest {
     }
 
     @Test fun repeatedTrackRequestDoesNotRestartTransition() {
-        val director = MusicDirector(AudioBus())
+        val director = MusicDirector(AudioBus(AudioSettings(musicVolume = 1f)))
         director.play(MusicRequest("boss", fadeInSeconds = 2f))
         director.update(1f)
         director.play(MusicRequest("boss", fadeInSeconds = 2f))
