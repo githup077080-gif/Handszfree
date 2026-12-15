@@ -89,7 +89,11 @@ class RuntimeEnemyTest {
 
     @Test fun bossUsesLargerDetectionRangeAndCanDamagePlayer() {
         val boss = RuntimeEnemy(EnemySpawn("world_1_boss", 100f, 128f, 50f, 160f))
-        val result = boss.update(105f, 128f, false, 0.016f)
-        assertTrue(result.attackedPlayer || boss.x == 100f)
+        var attackedPlayer = false
+        repeat(30) {
+            val result = boss.update(105f, 128f, false, 0.05f)
+            if (result.attackedPlayer) attackedPlayer = true
+        }
+        assertTrue(attackedPlayer)
     }
 }
