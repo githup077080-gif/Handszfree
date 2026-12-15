@@ -404,16 +404,22 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
         }
         enemies.forEach { enemy ->
             if (!enemy.alive || enemy.x !in (left - 40f)..(right + 40f)) return@forEach
-            val variant = when {
-                enemy.type.contains("boss", true) -> 3
-                enemy.type.endsWith("_4") -> 2
-                enemy.type.endsWith("_3") -> 1
-                else -> 0
+            if (enemy.type.contains("boss", true)) {
+                textureRenderer.drawDemonBoss(
+                    sx(enemy.x) - 16f, sy(enemy.y) - 30f, 42f, 40f,
+                    flipX = enemy.facing < 0f
+                )
+            } else {
+                val variant = when {
+                    enemy.type.endsWith("_4") -> 2
+                    enemy.type.endsWith("_3") -> 1
+                    else -> 0
+                }
+                textureRenderer.drawEnemy(
+                    sx(enemy.x) - 13f, sy(enemy.y) - 24f, 28f, 30f,
+                    variant = variant, flipX = enemy.facing < 0f, frame = (elapsed * 5f).toInt()
+                )
             }
-            textureRenderer.drawEnemy(
-                sx(enemy.x) - 13f, sy(enemy.y) - 24f, 28f, 30f,
-                variant = variant, flipX = enemy.facing < 0f, frame = (elapsed * 5f).toInt()
-            )
         }
     }
 
