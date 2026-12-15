@@ -38,6 +38,17 @@ class LevelEngineTest {
         assertNull(ShadowfallCampaign.levelById("missing_stage"))
     }
 
+    @Test fun generatedWorldJumpsStayWithinThePlayerJumpEnvelope() {
+        ShadowfallCampaign.levels.forEach { level ->
+            level.layout.platforms.zipWithNext().forEach { (first, second) ->
+                assertTrue(
+                    "${level.id} has an excessive vertical platform gap",
+                    kotlin.math.abs(first.y - second.y) <= 72f
+                )
+            }
+        }
+    }
+
     @Test fun stageLayoutsContainVariedPlayableElements() {
         assertTrue(ShadowfallCampaign.levels.any { it.layout.traps.isNotEmpty() })
         assertTrue(ShadowfallCampaign.levels.any { it.layout.enemies.isNotEmpty() })
