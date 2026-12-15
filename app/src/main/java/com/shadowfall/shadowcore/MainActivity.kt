@@ -55,7 +55,7 @@ class MainActivity : Activity() {
     private fun startGame(level: LevelDefinition, settings: GameSettings) {
         settings.save(this)
         engineView?.onPause()
-        val view = EngineSurfaceView(this, level)
+        val view = EngineSurfaceView(this, level, settings)
         engineView = view
         showingGame = true
         setContentView(view)
