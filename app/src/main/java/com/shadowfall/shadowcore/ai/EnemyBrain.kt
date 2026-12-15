@@ -2,6 +2,7 @@ package com.shadowfall.shadowcore.ai
 
 enum class EnemyState { IDLE, PATROL, ALERT, CHASE, ATTACK, DODGE, HURT, DEAD }
 enum class BossPhase { ONE, TWO, THREE }
+enum class BossAttackPattern { MELEE, DASH, GROUND_SLAM }
 
 data class EnemyPerception(
     val enemyX: Float,
@@ -102,7 +103,8 @@ data class BossDecision(
     val phase: BossPhase,
     val horizontalDirection: Float,
     val shouldAttack: Boolean,
-    val telegraphing: Boolean
+    val telegraphing: Boolean,
+    val attackPattern: BossAttackPattern
 )
 
 /** Three escalating, one-way health phases with a telegraph before each attack. */
@@ -163,6 +165,11 @@ class BossBrain(
             playerX < bossX -> -1f
             else -> 0f
         }
-        return BossDecision(phase, direction * speed, attacking, telegraph > 0f)
+        val pattern = when (phase) {
+            BossPhase.ONE -> BossAttackPattern.MELEE
+            BossPhase.TWO -> BossAttackPattern.DASH
+            BossPhase.THREE -> BossAttackPattern.GROUND_SLAM
+        }
+        return BossDecision(phase, direction * speed, attacking, telegraph > 0f, pattern)
     }
 }
