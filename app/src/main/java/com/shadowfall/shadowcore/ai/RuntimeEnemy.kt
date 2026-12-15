@@ -57,7 +57,7 @@ class RuntimeEnemy(
                 enemyX = x,
                 playerX = playerX,
                 distanceToPlayer = distance,
-                canSeePlayer = distance <= if (isBoss) 210f else 150f,
+                canSeePlayer = distance <= (if (isBoss) 210f else 150f),
                 threatNearby = playerAttacking && distance <= 52f
             ),
             deltaSeconds
@@ -73,14 +73,14 @@ class RuntimeEnemy(
                 .coerceIn(spawn.patrolMinX, spawn.patrolMaxX)
         }
 
-        val verticallyAligned = abs(playerY - y) < if (isBoss) 42f else 34f
-        if (playerAttacking && distance <= if (isBoss) 54f else 42f && verticallyAligned) {
+        val verticallyAligned = abs(playerY - y) < (if (isBoss) 42f else 34f)
+        if (playerAttacking && distance <= (if (isBoss) 54f else 42f) && verticallyAligned) {
             alive = false
             brain.markDead()
             return EnemyRuntimeUpdate(EnemyState.DEAD, defeated = true)
         }
         val hitPlayer = decision.shouldAttack &&
-            abs(playerX - x) <= if (isBoss) 28f else 18f && verticallyAligned
+            abs(playerX - x) <= (if (isBoss) 28f else 18f) && verticallyAligned
         return EnemyRuntimeUpdate(decision.state, attackedPlayer = hitPlayer)
     }
 }
