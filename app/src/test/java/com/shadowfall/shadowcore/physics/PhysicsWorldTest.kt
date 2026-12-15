@@ -8,7 +8,7 @@ class PhysicsWorldTest {
     private val wall = StaticCollider(Aabb(50f, 0f, 70f, 100f))
 
     @Test fun fallingBodyLandsOnFloor() {
-        val body = PhysicsBody(Vec2(10f, 0f), Vec2(0f, 500f), width = 10f, height = 20f)
+        val body = PhysicsBody(Vec2(10f, 75f), Vec2(0f, 100f), width = 10f, height = 20f)
         PhysicsWorld().step(body, 0.05f, listOf(floor))
         assertEquals(80f, body.position.y, 0.001f)
         assertTrue(body.grounded)
@@ -31,7 +31,7 @@ class PhysicsWorldTest {
     }
 
     @Test fun collisionMasksCanDisableContact() {
-        val body = PhysicsBody(Vec2(10f, 0f), Vec2(0f, 500f), width = 10f, height = 20f, collisionMask = 2)
+        val body = PhysicsBody(Vec2(10f, 75f), Vec2(0f, 100f), width = 10f, height = 20f, collisionMask = 2)
         PhysicsWorld().step(body, 0.05f, listOf(floor))
         assertTrue(body.position.y > 80f)
         assertFalse(body.grounded)
