@@ -17,11 +17,12 @@ class EnemyBrainTest {
     }
 
     @Test fun attacksAndRespectsCooldown() {
-        val brain = EnemyBrain(EnemyConfig(attackCooldown = 1f))
+        val brain = EnemyBrain(EnemyConfig(attackCooldown = 0.2f))
         val seen = EnemyPerception(10f, 20f, 10f, true)
         assertTrue(brain.update(seen, 0.016f).shouldAttack)
         assertFalse(brain.update(seen, 0.016f).shouldAttack)
-        assertTrue(brain.update(seen, 1f).shouldAttack)
+        repeat(2) { brain.update(seen, 0.1f) }
+        assertTrue(brain.update(seen, 0.016f).shouldAttack)
     }
 
     @Test fun dodgesNearbyThreatThenResumes() {
@@ -30,7 +31,8 @@ class EnemyBrainTest {
         val dodge = brain.update(threat, 0.016f)
         assertEquals(EnemyState.DODGE, dodge.state)
         assertTrue(dodge.shouldDodge)
-        val resume = brain.update(EnemyPerception(50f, 100f, 50f, true), 0.5f)
+        repeat(4) { brain.update(EnemyPerception(50f, 100f, 50f, true), 0.1f) }
+        val resume = brain.update(EnemyPerception(50f, 100f, 50f, true), 0.016f)
         assertEquals(EnemyState.CHASE, resume.state)
     }
 
