@@ -26,8 +26,10 @@ class RuntimeTrapTest {
     @Test fun crumblingFloorBecomesDangerousAfterBriefContact() {
         val trap = RuntimeTrap(TrapDefinition("floor", TrapKind.CRUMBLING_FLOOR, 10f, 40f, 30f, 12f))
         val player = Aabb(12f, 42f, 20f, 50f)
-        assertFalse(trap.update(player, 0f, 0.2f))
-        assertTrue(trap.update(player, 0.2f, 0.2f))
+        assertFalse(trap.update(player, 0f, 0.1f))
+        assertFalse(trap.update(player, 0.1f, 0.1f))
+        assertFalse(trap.update(player, 0.2f, 0.1f))
+        assertTrue(trap.update(player, 0.3f, 0.1f))
     }
 
     @Test fun fallingBlockOnlyTriggersNearItsDropZone() {
