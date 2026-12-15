@@ -3,7 +3,6 @@ package com.shadowfall.shadowcore.core
 import android.content.Context
 import android.opengl.GLSurfaceView
 import android.view.MotionEvent
-import kotlin.math.max
 import kotlin.math.min
 
 class EngineSurfaceView(context: Context) : GLSurfaceView(context) {
@@ -11,7 +10,7 @@ class EngineSurfaceView(context: Context) : GLSurfaceView(context) {
 
     init {
         setEGLContextClientVersion(3)
-        setRenderer(ShadowRenderer(gameInput))
+        setRenderer(ShadowRenderer(gameInput, context.applicationContext))
         renderMode = RENDERMODE_CONTINUOUSLY
         preserveEGLContextOnPause = true
         isFocusable = true
@@ -22,8 +21,6 @@ class EngineSurfaceView(context: Context) : GLSurfaceView(context) {
         var right = false
         var jump = false
         var attack = false
-
-        // Match the renderer's centered integer-scale viewport, including letterboxing.
         val scale = min(width / 320, height / 180).coerceAtLeast(1).toFloat()
         val viewportWidth = 320f * scale
         val viewportHeight = 180f * scale

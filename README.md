@@ -34,3 +34,10 @@ playback, lighting, and authored levels remain future milestones.
 ## Audio Engine
 
 ShadowCore now includes a channel-based audio bus, music transition director, and an Android playback adapter for SoundPool sound effects and looping MediaPlayer music. Provide actual audio resources through the adapter maps; no placeholder sound assets are bundled yet. Unit tests cover volume scaling, mute/pause, ducking, and music fades.
+
+
+## Authored visual assets
+
+- `player_atlas.png`: 4x4 transparent animation atlas for the original hooded red-cloaked swordsman. Rows are idle, run, airborne, and attack; each row contains four frames.
+- `world1_castle_background.png`: hand-selected, palette-reduced World 1 castle/moon/waterfall background image. It is rendered as a nearest-filtered texture rather than being recreated from colored rectangles.
+- `GameTextureRenderer` loads and draws these assets through OpenGL ES 3.0 with nearest-neighbor filtering.
