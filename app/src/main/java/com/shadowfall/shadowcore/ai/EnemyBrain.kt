@@ -127,12 +127,22 @@ class BossBrain(
             else -> phase
         }
         cooldown = (cooldown - dt).coerceAtLeast(0f)
-        telegraph = (telegraph - dt).coerceAtLeast(0f)
-        if (cooldown == 0f && telegraph == 0f) {
-            telegraph = telegraphDuration
-            cooldown = attackCooldown + telegraphDuration
+        var attacking = false
+        if (telegraph > 0f) {
+            telegraph = (telegraph - dt).coerceAtLeast(0f)
+            if (telegraph == 0f) {
+                attacking = true
+                cooldown = attackCooldown
+            }
+        } else if (cooldown == 0f) {
+            if (telegraphDuration == 0f) {
+                attacking = true
+                cooldown = attackCooldown
+            } else {
+                telegraph = telegraphDuration
+                cooldown = attackCooldown + telegraphDuration
+            }
         }
-        val attacking = telegraph == 0f && cooldown > 0f
         val speed = when (phase) {
             BossPhase.ONE -> 0.7f
             BossPhase.TWO -> 1f
