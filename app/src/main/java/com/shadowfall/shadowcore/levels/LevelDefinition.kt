@@ -70,19 +70,31 @@ object ShadowfallCampaign {
         }
         val levelWidth = 960f + seed * 16f + (stage % 3) * 80f
         val platformCount = 10 + (seed % 5)
+        val worldHeightPattern = when (worldIndex) {
+            0 -> listOf(158f, 118f, 82f, 138f, 98f, 150f)
+            1 -> listOf(150f, 88f, 132f, 72f, 116f, 58f)
+            2 -> listOf(142f, 96f, 152f, 82f, 124f, 66f)
+            3 -> listOf(154f, 112f, 76f, 132f, 92f, 58f)
+            4 -> listOf(146f, 100f, 62f, 128f, 84f, 152f)
+            5 -> listOf(150f, 86f, 132f, 68f, 116f, 54f)
+            else -> listOf(140f, 72f, 124f, 54f, 108f, 64f)
+        }
+        val platformWidthFactor = when (worldIndex) {
+            0 -> 0.66f
+            1 -> 0.58f
+            2 -> 0.64f
+            3 -> 0.70f
+            4 -> 0.60f
+            5 -> 0.57f
+            else -> 0.54f
+        }
         val platforms = buildList {
             repeat(platformCount) { i ->
                 val x = i * (levelWidth / platformCount)
-                val pattern = (seed + i * 3) % 6
-                val y = when (pattern) {
-                    0 -> 158f
-                    1 -> 118f
-                    2 -> 82f
-                    3 -> 138f
-                    4 -> 98f
-                    else -> 150f
-                }
-                val width = (levelWidth / platformCount * (0.62f + ((seed + i) % 3) * 0.07f)).coerceAtLeast(44f)
+                val pattern = (seed + i * 3) % worldHeightPattern.size
+                val y = worldHeightPattern[pattern]
+                val width = (levelWidth / platformCount *
+                    (platformWidthFactor + ((seed + i) % 3) * 0.045f)).coerceAtLeast(42f)
                 add(PlatformDefinition(x, y, width))
             }
         }
