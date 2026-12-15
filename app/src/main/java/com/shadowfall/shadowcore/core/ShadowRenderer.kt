@@ -386,6 +386,22 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
         repeat(combat.maximumHealth) { i -> r.rect(21f + i * 8f, 9f, 5f, 7f,
             if (i < combat.playerHealth) 0.82f else 0.18f,
             if (i < combat.playerHealth) 0.18f else 0.12f, 0.20f) }
+        val boss = enemies.firstOrNull { it.type.contains("boss", true) && it.alive }
+        if (boss != null) {
+            r.rect(205f, 5f, 110f, 15f, 0.025f, 0.018f, 0.04f, 0.9f)
+            r.rect(210f, 9f, 100f, 4f, 0.20f, 0.06f, 0.09f, 1f)
+            val bossHealthRatio = boss.health / 8f
+            val bossColor = when (boss.currentBossPhase) {
+                com.shadowfall.shadowcore.ai.BossPhase.ONE -> floatArrayOf(0.75f, 0.16f, 0.18f)
+                com.shadowfall.shadowcore.ai.BossPhase.TWO -> floatArrayOf(0.92f, 0.34f, 0.08f)
+                com.shadowfall.shadowcore.ai.BossPhase.THREE -> floatArrayOf(1f, 0.05f, 0.22f)
+                else -> floatArrayOf(0.75f, 0.16f, 0.18f)
+            }
+            r.rect(210f, 9f, 100f * bossHealthRatio, 4f, bossColor[0], bossColor[1], bossColor[2], 1f)
+            if (boss.isBossTelegraphing) {
+                r.rect(210f, 16f, 100f, 2f, 1f, 0.72f, 0.12f, 0.95f)
+            }
+        }
         r.rect(51f, 9f, 45f, 2f, 0.34f, 0.22f, 0.42f)
         val progress = (player.position.x / level.layout.width).coerceIn(0f, 1f)
         r.rect(51f, 9f, 45f * progress, 2f, 0.75f, 0.38f, 0.92f, 1f)
