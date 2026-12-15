@@ -78,7 +78,8 @@ class ProjectWorkspaceView(
     context: Context,
     private val project: StudioProject,
     private val onBack: () -> Unit,
-    private val onLaunchShadowfall: (() -> Unit)? = null
+    private val onLaunchShadowfall: (() -> Unit)? = null,
+    private val onOpenEditor: () -> Unit = {}
 ) : LinearLayout(context) {
     init {
         orientation = VERTICAL; gravity = Gravity.CENTER; setPadding(28, 24, 28, 24)
@@ -94,6 +95,7 @@ class ProjectWorkspaceView(
                 "\n\nProject metadata is saved locally. Scene editing, asset import and build export are planned for later studio stages."
             textSize = 13f; setTextColor(Color.LTGRAY); gravity = Gravity.CENTER; setPadding(8, 8, 8, 18)
         })
+        addView(Button(context).apply { text = "OPEN SCENE EDITOR"; isAllCaps = false; setOnClickListener { onOpenEditor() } })
         if (onLaunchShadowfall != null) addView(Button(context).apply {
             text = "OPEN SHADOWFALL CAMPAIGN"; isAllCaps = false; setOnClickListener { onLaunchShadowfall.invoke() }
         })
