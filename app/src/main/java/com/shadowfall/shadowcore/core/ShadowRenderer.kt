@@ -15,6 +15,8 @@ import com.shadowfall.shadowcore.animation.CharacterAnimationController
 import com.shadowfall.shadowcore.animation.CharacterAnimationSet
 import com.shadowfall.shadowcore.animation.CharacterState
 import com.shadowfall.shadowcore.levels.LevelDefinition
+import com.shadowfall.shadowcore.levels.RuntimeTrap
+import com.shadowfall.shadowcore.levels.CampaignProgressStore
 import com.shadowfall.shadowcore.ui.GameSettings
 import com.shadowfall.shadowcore.levels.TrapKind
 import com.shadowfall.shadowcore.physics.Aabb
@@ -57,6 +59,9 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
     private val difficultyScale = when (settings.difficulty) { "hard" -> 1.18f; "nightmare" -> 1.38f; else -> 1f }
     private val motor = PlayerMotor(physics, runSpeed = 132f * difficultyScale, jumpSpeed = 475f)
     private val enemies = level.layout.enemies.map { RuntimeEnemy(it, difficultyScale) }
+    private val runtimeTraps = level.layout.traps.map(::RuntimeTrap)
+    private val campaignProgress = CampaignProgressStore(context)
+    private var trapDamageCooldown = 0f
     private var checkpointX = level.layout.playerStartX
     private var checkpointY = level.layout.playerStartY
     private var jumpWasDown = false
@@ -159,10 +164,15 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
         wasAttacking = controls.attack
         playerAnimation.update(player, dt)
 
-        val hitTrap = level.layout.traps.any { trap ->
-            player.bounds.overlaps(Aabb(trap.x, trap.y, trap.x + trap.width, trap.y + trap.height))
+        trapDamageCooldown = (trapDamageCooldown - dt).coerceAtLeast(0f)
+        val hitTrap = trapDamageCooldown <= 0f && runtimeTraps.any { trap ->
+            trap.update(player.bounds, elapsed, dt)
         }
-        if (hitTrap || player.position.y > 205f) { audio.play(AudioEvent(AudioCue.TRAP)); respawn() }
+        if (hitTrap || player.position.y > 205f) {
+            trapDamageCooldown = 0.9f
+            audio.play(AudioEvent(AudioCue.TRAP))
+            respawn()
+        }
 
         level.layout.checkpoints.forEach { checkpoint ->
             if (player.position.x >= checkpoint.x && checkpoint.x > checkpointX) {
@@ -209,7 +219,13 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
             }
         }
 
-        if (player.position.x >= level.layout.exitX - 18f && !completed) { completed = true; audio.play(AudioEvent(AudioCue.COLLECT, AudioChannel.UI)); audio.stopMusic(1.5f) }
+        val bossGateOpen = level.kind.name != "BOSS" || enemies.none { it.type.contains("boss", true) && it.alive }
+        if (player.position.x >= level.layout.exitX - 18f && bossGateOpen && !completed) {
+            completed = true
+            campaignProgress.markCompleted(level)
+            audio.play(AudioEvent(AudioCue.COLLECT, AudioChannel.UI))
+            audio.stopMusic(1.5f)
+        }
         flashTimer = (flashTimer - dt).coerceAtLeast(0f)
         camera.x += ((player.position.x + 7f) - camera.x) * min(1f, dt * 7f)
         camera.y = 90f
