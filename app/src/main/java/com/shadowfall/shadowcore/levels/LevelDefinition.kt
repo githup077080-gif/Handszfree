@@ -61,19 +61,20 @@ object ShadowfallCampaign {
             stage == 2 || stage == 5 -> StageKind.COMBAT
             else -> StageKind.PLATFORMING
         }
+        val levelWidth = 960f + seed * 12f
         val platforms = buildList {
-            add(PlatformDefinition(0f, 160f, 320f))
-            val count = 3 + seed % 3
+            val count = 10 + seed % 4
             repeat(count) { i ->
-                val x = 28f + i * (235f / count) + ((seed * (i + 3)) % 11)
-                val y = 128f - ((seed + i * 5) % 4) * 22f
-                add(PlatformDefinition(x, y, 42f + ((seed + i) % 2) * 12f))
+                val x = i * (levelWidth / count)
+                val y = if (i % 3 == 0) 160f else 126f - ((seed + i * 5) % 4) * 20f
+                val width = (levelWidth / count * 0.78f).coerceAtLeast(48f)
+                add(PlatformDefinition(x, y, width))
             }
         }
         val trapKinds = TrapKind.values()
         val trapCount = 2 + worldIndex / 2 + stage % 3
         val traps = (0 until trapCount).map { i ->
-            val x = 55f + i * (220f / trapCount)
+            val x = 55f + i * ((levelWidth - 110f) / trapCount)
             val trapKind = trapKinds[(seed + i) % trapKinds.size]
             val timed = trapKind == TrapKind.FIRE_JET || trapKind == TrapKind.SWINGING_BLADE
             TrapDefinition(
@@ -86,17 +87,21 @@ object ShadowfallCampaign {
             )
         }
         val enemies = if (kind == StageKind.PLATFORMING) emptyList() else
-            (0 until (1 + stage % 3)).map { i ->
-                val x = 75f + i * 65f
-                EnemySpawn(
-                    if (stage == 7) "boss_minion" else "world_" + (worldIndex + 1) + "_enemy_" + ((seed + i) % 3 + 1),
-                    x, 128f, (x - 24f).coerceAtLeast(0f), (x + 24f).coerceAtMost(320f)
-                )
+            buildList {
+                val count = if (stage == 7) 1 else 1 + stage % 3
+                repeat(count) { i ->
+                    val x = 120f + i * ((levelWidth - 240f) / count)
+                    add(EnemySpawn(
+                        if (stage == 7) "world_" + (worldIndex + 1) + "_boss"
+                        else "world_" + (worldIndex + 1) + "_enemy_" + ((seed + i) % 3 + 1),
+                        x, 128f, (x - 48f).coerceAtLeast(0f), (x + 48f).coerceAtMost(levelWidth)
+                    ))
+                }
             }
         val layout = LevelLayout(
-            960f + seed * 12f, 180f, 16f, 120f,
-            900f + seed * 12f, 120f, platforms, traps, enemies,
-            listOf(CheckpointDefinition(160f, 128f))
+            levelWidth, 180f, 16f, 120f,
+            levelWidth - 32f, 120f, platforms, traps, enemies,
+            listOf(CheckpointDefinition(levelWidth * 0.5f, 128f))
         )
         return LevelDefinition(
             "world" + (worldIndex + 1) + "_stage" + stage,
