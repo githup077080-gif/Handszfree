@@ -18,6 +18,7 @@ import com.shadowfall.shadowcore.animation.CharacterState
 import com.shadowfall.shadowcore.levels.LevelDefinition
 import com.shadowfall.shadowcore.levels.RuntimeTrap
 import com.shadowfall.shadowcore.levels.CampaignProgressStore
+import com.shadowfall.shadowcore.levels.ShadowfallCampaign
 import com.shadowfall.shadowcore.ui.GameSettings
 import com.shadowfall.shadowcore.levels.TrapKind
 import com.shadowfall.shadowcore.physics.Aabb
@@ -38,6 +39,7 @@ import kotlin.math.sin
 
 /** First playable slice using authored character and World 1 background textures. */
 class ShadowRenderer(private val input: GameInput, context: Context, private val level: LevelDefinition, private val settings: GameSettings) : GLSurfaceView.Renderer {
+    private val worldThemeIndex = ShadowfallCampaign.worldDefinitions.indexOfFirst { it.name == level.world }.coerceAtLeast(0)
     private val virtualWidth = 320
     private val virtualHeight = 180
     private val camera = PixelCamera(virtualWidth, virtualHeight)
@@ -283,6 +285,10 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
      * Everything is drawn in the 320x180 virtual resolution to preserve crisp pixels.
      */
     private fun drawParallaxAndAtmosphere(r: PixelSpriteBatch) {
+        val tintRed = when (worldThemeIndex) { 0 -> 0.20f; 1 -> 0.025f; 2 -> 0.035f; 3 -> 0.14f; 4 -> 0.10f; 5 -> 0.30f; else -> 0.025f }
+        val tintGreen = when (worldThemeIndex) { 0 -> 0.07f; 1 -> 0.10f; 2 -> 0.17f; 3 -> 0.07f; 4 -> 0.20f; 5 -> 0.035f; else -> 0.015f }
+        val tintBlue = when (worldThemeIndex) { 0 -> 0.25f; 1 -> 0.28f; 2 -> 0.07f; 3 -> 0.30f; 4 -> 0.38f; 5 -> 0.015f; else -> 0.045f }
+        r.rect(0f, 0f, 320f, 180f, tintRed, tintGreen, tintBlue, 0.24f)
         val farDrift = (camera.x * 0.12f) % 360f
         val nearDrift = (camera.x * 0.28f) % 420f
 
