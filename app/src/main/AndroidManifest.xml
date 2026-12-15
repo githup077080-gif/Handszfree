@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:glEsVersion="0x00030000" android:required="false" />
-    <application android:allowBackup="false" android:label="ShadowCore Engine"
+    <application android:allowBackup="false"
+        android:description="Mother Jandh Enjoy Game Studio" android:label="Mother Jandh Enjoy"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity"
