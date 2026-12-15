@@ -47,7 +47,9 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
     private val colliders = platforms + ground
     private val player = PhysicsBody(Vec2(level.layout.playerStartX, level.layout.playerStartY),
         width = 14f, height = 22f)
-    private val difficultyScale = when (settings.difficulty) { "hard" -> 1.18f; "nightmare" -> 1.38f; else -> 1f }\n    private val enemyMoveSpeed = 48f * difficultyScale\n    private val motor = PlayerMotor(physics, runSpeed = 132f * difficultyScale, jumpSpeed = 475f)
+    private val difficultyScale = when (settings.difficulty) { "hard" -> 1.18f; "nightmare" -> 1.38f; else -> 1f }
+    private val enemyMoveSpeed = 48f * difficultyScale
+    private val motor = PlayerMotor(physics, runSpeed = 132f * difficultyScale, jumpSpeed = 475f)
     private val enemyBrain = EnemyBrain(EnemyConfig(
         detectionRange = 150f, attackRange = 25f, moveSpeed = 48f,
         patrolMinX = 205f, patrolMaxX = 315f, attackCooldown = 1.1f
@@ -218,7 +220,8 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
         r.rect(torchX - 6f, torchY - 9f, 12f, 19f, 1f, 0.62f, 0.20f, 0.12f * flicker)
 
         // Deterministic embers: no random allocations and no particle objects per frame.
-        val particleCount = when (settings.graphics) { "low" -> 6; "medium" -> 14; "ultra" -> 32; else -> 22 }\n        repeat(particleCount) { i ->
+        val particleCount = when (settings.graphics) { "low" -> 6; "medium" -> 14; "ultra" -> 32; else -> 22 }
+        repeat(particleCount) { i ->
             val speed = 3f + (i % 5) * 1.35f
             val px = ((i * 47f + elapsed * speed) % 336f) - 8f
             val baseY = (i * 29f) % 166f
