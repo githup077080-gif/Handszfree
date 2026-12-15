@@ -102,6 +102,7 @@ class ShadowRenderer(private val input: GameInput, context: Context) : GLSurface
         renderer.end()
 
         drawTexturedPlatforms()
+        drawTexturedHazardsAndEnemies()
         drawPlayerTexture()
         renderer.begin(virtualWidth, virtualHeight)
         drawHud(renderer)
@@ -186,39 +187,11 @@ class ShadowRenderer(private val input: GameInput, context: Context) : GLSurface
         // primitive hazard pass, so level geometry remains data-driven.
 
 
-        level.layout.traps.forEach { trap ->
-            val color = when (trap.kind) {
-                TrapKind.SPIKES -> floatArrayOf(0.72f, 0.72f, 0.78f)
-                TrapKind.FALLING_BLOCK -> floatArrayOf(0.40f, 0.23f, 0.28f)
-                TrapKind.SWINGING_BLADE -> floatArrayOf(0.72f, 0.78f, 0.86f)
-                TrapKind.FIRE_JET -> floatArrayOf(0.95f, 0.22f, 0.08f)
-                TrapKind.CRUMBLING_FLOOR -> floatArrayOf(0.48f, 0.27f, 0.20f)
-            }
-            worldRect(r, trap.x, trap.y, trap.width, trap.height, color[0], color[1], color[2])
-            if (trap.kind == TrapKind.SPIKES || trap.kind == TrapKind.SWINGING_BLADE) {
-                for (i in 0..3) worldRect(r, trap.x + i * 6f, trap.y - 5f, 3f, 5f,
-                    color[0], color[1], color[2])
-            }
-            if (trap.kind == TrapKind.FIRE_JET) {
-                val flame = 0.55f + 0.35f * sin(elapsed * 8f)
-                worldRect(r, trap.x + 5f, trap.y - 12f * flame, trap.width - 10f,
-                    12f * flame, 1f, 0.20f, 0.025f, 0.9f)
-            }
-        }
-
         val exitX = level.layout.exitX
         worldRect(r, exitX, 116f, 18f, 54f, 0.23f, 0.08f, 0.35f)
         worldRect(r, exitX + 4f, 120f, 10f, 46f, 0.70f, 0.35f, 0.95f, 0.8f)
         worldRect(r, exitX + 7f, 136f, 4f, 4f, 1f, 0.82f, 0.35f)
 
-        if (enemyAlive) {
-            worldRect(r, enemyX - 7f, 136f, 14f, 17f, 0.30f, 0.045f, 0.10f)
-            worldRect(r, enemyX - 5f, 130f, 10f, 9f, 0.46f, 0.07f, 0.13f)
-            worldRect(r, enemyX + enemyFacing * 2f - 3f, 133f, 2f, 2f,
-                1f, 0.75f, 0.28f)
-            worldRect(r, enemyX - 5f, 151f, 4f, 3f, 0.12f, 0.04f, 0.08f)
-            worldRect(r, enemyX + 1f, 151f, 4f, 3f, 0.12f, 0.04f, 0.08f)
-        }
     }
 
     private fun drawTexturedPlatforms() {
@@ -236,6 +209,36 @@ class ShadowRenderer(private val input: GameInput, context: Context) : GLSurface
             sx(0f), sy(170f), camera.worldToScreenSize(level.layout.width),
             camera.worldToScreenSize(20f)
         )
+    }
+
+    /** Authored trap and enemy sprites, culled outside the camera view. */
+    private fun drawTexturedHazardsAndEnemies() {
+        val textureRenderer = textures ?: return
+        val left = camera.x - virtualWidth / 2f - 48f
+        val right = camera.x + virtualWidth / 2f + 48f
+        level.layout.traps.forEach { trap ->
+            if (trap.x + trap.width < left || trap.x > right) return@forEach
+            val variant = when (trap.kind) {
+                TrapKind.SPIKES -> 0
+                TrapKind.SWINGING_BLADE -> 1
+                TrapKind.FIRE_JET -> 2
+                TrapKind.FALLING_BLOCK, TrapKind.CRUMBLING_FLOOR -> 3
+            }
+            val visualWidth = max(22f, trap.width + 8f)
+            val visualHeight = if (trap.kind == TrapKind.FALLING_BLOCK) 30f else 25f
+            val lift = if (trap.kind == TrapKind.FIRE_JET) 12f + 3f * sin(elapsed * 8f) else 5f
+            textureRenderer.drawTrap(
+                sx(trap.x - 4f), sy(trap.y - lift),
+                camera.worldToScreenSize(visualWidth),
+                camera.worldToScreenSize(visualHeight), variant, elapsed
+            )
+        }
+        if (enemyAlive && enemyX in (left - 40f)..(right + 40f)) {
+            textureRenderer.drawEnemy(
+                sx(enemyX) - 13f, sy(128f) - 24f, 28f, 30f,
+                variant = 1, flipX = enemyFacing < 0f, frame = (elapsed * 5f).toInt()
+            )
+        }
     }
 
     private fun drawPlayerTexture() {

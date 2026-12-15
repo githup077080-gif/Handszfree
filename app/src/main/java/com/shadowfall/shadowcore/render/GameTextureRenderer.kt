@@ -9,9 +9,9 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 
-/** GPU texture renderer for authored pixel-art assets. */
+/** GPU texture renderer for authored pixel-art assets with nearest-neighbour sampling. */
 class GameTextureRenderer(private val context: Context) {
-    private val textures = IntArray(4)
+    private val textures = IntArray(5)
     private val vbo = IntArray(1)
     private val vertices: FloatBuffer = ByteBuffer.allocateDirect(6 * 4 * 4)
         .order(ByteOrder.nativeOrder()).asFloatBuffer()
@@ -28,37 +28,64 @@ class GameTextureRenderer(private val context: Context) {
         textures[1] = loadTexture(R.drawable.player_atlas)
         textures[2] = loadTexture(R.drawable.world1_platform_strip)
         textures[3] = loadTexture(R.drawable.world1_demon_boss)
+        textures[4] = loadTexture(R.drawable.shadowfall_world1_atlas)
     }
 
     fun drawBackground() = draw(textures[0], 0f, 0f, 320f, 180f, 0f, 0f, 1f, 1f)
 
     fun drawPlayer(x: Float, y: Float, width: Float, height: Float,
                    column: Int, row: Int, flipX: Boolean) {
+        drawCell(textures[1], x, y, width, height, column, row, flipX)
+    }
+
+    fun drawPlatform(x: Float, y: Float, width: Float, height: Float) {
+        draw(textures[2], x, y, width, height, 0f, 0f, 1f, 1f)
+    }
+
+    /** 4x4 atlas: row 0 environment, row 1 traps, row 2 enemies, row 3 boss poses. */
+    fun drawAtlasSprite(x: Float, y: Float, width: Float, height: Float,
+                        column: Int, row: Int, flipX: Boolean = false) {
+        drawCell(textures[4], x, y, width, height, column, row, flipX)
+    }
+
+    fun drawTrap(x: Float, y: Float, width: Float, height: Float, variant: Int, phase: Float) {
+        val pulse = if (variant == 2) 0.92f + 0.08f * kotlin.math.sin(phase * 8f) else 1f
+        drawAtlasSprite(x, y, width * pulse, height * pulse, variant, 1)
+    }
+
+    fun drawEnemy(x: Float, y: Float, width: Float, height: Float,
+                  variant: Int, flipX: Boolean, frame: Int) {
+        drawAtlasSprite(x, y + if (frame % 2 == 0) 0f else -1f,
+            width, height, variant, 2, flipX)
+    }
+
+    fun drawBoss(x: Float, y: Float, width: Float, height: Float, pose: Int, flipX: Boolean = false) {
+        drawAtlasSprite(x, y, width, height, pose, 3, flipX)
+    }
+
+    fun drawDemonBoss(x: Float, y: Float, width: Float, height: Float, flipX: Boolean = false) {
+        draw(textures[3], x, y, width, height,
+            if (flipX) 1f else 0f, 0f, if (flipX) 0f else 1f, 1f)
+    }
+
+    private fun drawCell(texture: Int, x: Float, y: Float, width: Float, height: Float,
+                         column: Int, row: Int, flipX: Boolean) {
         val col = column.coerceIn(0, 3)
         val r = row.coerceIn(0, 3)
         val u0 = col / 4f
         val u1 = (col + 1) / 4f
         val v0 = r / 4f
         val v1 = (r + 1) / 4f
-        draw(textures[1], x, y, width, height,
+        draw(texture, x, y, width, height,
             if (flipX) u1 else u0, v0, if (flipX) u0 else u1, v1)
-    }
-
-    /** Authored World 1 masonry strip, rendered with nearest-neighbour filtering. */
-    fun drawPlatform(x: Float, y: Float, width: Float, height: Float) {
-        draw(textures[2], x, y, width, height, 0f, 0f, 1f, 1f)
-    }
-
-    /** Reserved for the World 1 demon boss encounter. */
-    fun drawDemonBoss(x: Float, y: Float, width: Float, height: Float, flipX: Boolean = false) {
-        draw(textures[3], x, y, width, height,
-            if (flipX) 1f else 0f, 0f, if (flipX) 0f else 1f, 1f)
     }
 
     fun release() {
         if (program != 0) GLES30.glDeleteProgram(program)
         GLES30.glDeleteBuffers(1, vbo, 0)
         GLES30.glDeleteTextures(textures.size, textures, 0)
+        program = 0
+        textures.fill(0)
     }
 
     private fun loadTexture(resourceId: Int): Int {

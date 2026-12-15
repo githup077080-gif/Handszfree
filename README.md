@@ -44,3 +44,10 @@ ShadowCore now includes a channel-based audio bus, music transition director, an
 
 
 World 1 platform rendering now uses the authored nearest-neighbour masonry texture in the active gameplay renderer. The platform draw pass is camera-culled to keep off-screen geometry out of the texture submission path.
+
+
+## Stage 10: authored hazards and enemy art
+- Added a compact 4x4 transparent pixel-art atlas for environmental tiles, trap families, enemy variants, and boss poses.
+- Connected trap and enemy atlas regions to the OpenGL texture renderer with nearest-neighbour sampling.
+- Replaced primitive hazard/enemy silhouettes in the first playable slice with authored sprites and camera culling.
+- Added subtle animated fire intensity and enemy frame variation while keeping collision and AI data-driven.
