@@ -21,8 +21,8 @@ class EnemyBrainTest {
         val seen = EnemyPerception(10f, 20f, 10f, true)
         assertTrue(brain.update(seen, 0.016f).shouldAttack)
         assertFalse(brain.update(seen, 0.016f).shouldAttack)
-        repeat(3) { brain.update(seen, 0.1f) }
-        assertTrue(brain.update(seen, 0.016f).shouldAttack)
+        assertFalse(brain.update(seen, 0.1f).shouldAttack)
+        assertTrue(brain.update(seen, 0.1f).shouldAttack)
     }
 
     @Test fun dodgesNearbyThreatThenResumes() {
