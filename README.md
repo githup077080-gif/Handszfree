@@ -1,21 +1,27 @@
-# SHADOWFALL
+# ShadowCore Engine
 
-A colorful dark-fantasy pixel-art 2D platform adventure.
+Custom Android-first 2D engine foundation for SHADOWFALL.
 
-## First playable foundation
-- 7 worlds × 7 stages = 49 planned stages.
-- Player movement and jump prototype.
-- Shared trap scene script with spike, falling floor, saw and fake-safe trap types.
-- World theme and hazard catalog in `data/worlds.json`.
-- 640×360 logical viewport with pixel-friendly rendering.
+## Foundation
+- Kotlin Android application shell
+- OpenGL ES 3.0 rendering surface
+- Bounded fixed-step simulation clock
+- Initial physics, animation, enemy AI state, campaign, and audio models
+- GitHub Actions Android debug APK build
 
-## Controls
-- Left / Right: move
-- Space / Enter: jump
-- Esc: pause
+## SHADOWFALL campaign target
+Seven worlds with seven stages each (49 stages):
+1. Forgotten Castle
+2. The Abyss
+3. Cursed Forest
+4. Hollow Temple
+5. Frozen Kingdom
+6. Demon Fortress
+7. End of Shadows
 
-## Project
-Built with Godot 4.x. The engine project and Android export pipeline are maintained in this repository; no local computer setup is required from the player.
+## Build
+Run `gradle :app:assembleDebug` with Android SDK 35 installed.
 
-## Current status
-Prototype foundation only. World maps, art, trap collision/activation, mobile touch controls, audio, save data and the complete 49-stage campaign are planned next and must be implemented and tested before release.
+The current renderer is a diagnostic pixel frame, not final game art. Sprite batching,
+pixel-perfect camera, collision geometry, touch controls, audio playback, and playable
+levels are subsequent milestones and are not yet complete.
