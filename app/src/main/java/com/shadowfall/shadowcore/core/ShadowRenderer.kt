@@ -9,6 +9,7 @@ import com.shadowfall.shadowcore.ai.EnemyPerception
 import com.shadowfall.shadowcore.ai.EnemyState
 import com.shadowfall.shadowcore.levels.LevelDefinition
 import com.shadowfall.shadowcore.ui.GameSettings
+import com.shadowfall.shadowcore.ui.GameSettings
 import com.shadowfall.shadowcore.levels.TrapKind
 import com.shadowfall.shadowcore.physics.Aabb
 import com.shadowfall.shadowcore.physics.PhysicsBody
