@@ -72,12 +72,12 @@ object ShadowfallCampaign {
         val platformCount = 10 + (seed % 5)
         val worldHeightPattern = when (worldIndex) {
             0 -> listOf(158f, 118f, 82f, 138f, 98f, 150f)
-            1 -> listOf(150f, 88f, 132f, 72f, 116f, 58f)
-            2 -> listOf(142f, 96f, 152f, 82f, 124f, 66f)
+            1 -> listOf(150f, 88f, 132f, 95f, 116f, 72f)
+            2 -> listOf(145f, 96f, 150f, 90f, 124f, 90f)
             3 -> listOf(154f, 112f, 76f, 132f, 92f, 58f)
-            4 -> listOf(146f, 100f, 62f, 128f, 84f, 152f)
-            5 -> listOf(150f, 86f, 132f, 68f, 116f, 54f)
-            else -> listOf(140f, 72f, 124f, 54f, 108f, 64f)
+            4 -> listOf(145f, 100f, 65f, 130f, 84f, 120f)
+            5 -> listOf(150f, 86f, 132f, 90f, 116f, 72f)
+            else -> listOf(140f, 72f, 124f, 85f, 108f, 65f)
         }
         val platformWidthFactor = when (worldIndex) {
             0 -> 0.66f
