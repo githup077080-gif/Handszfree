@@ -13,6 +13,9 @@ import com.shadowfall.shadowcore.audio.AudioChannel
 import com.shadowfall.shadowcore.audio.AudioCue
 import com.shadowfall.shadowcore.audio.AudioEvent
 import com.shadowfall.shadowcore.audio.AudioSettings
+import com.shadowfall.shadowcore.animation.CharacterAnimationController
+import com.shadowfall.shadowcore.animation.CharacterAnimationSet
+import com.shadowfall.shadowcore.animation.CharacterState
 import com.shadowfall.shadowcore.levels.LevelDefinition
 import com.shadowfall.shadowcore.ui.GameSettings
 import com.shadowfall.shadowcore.levels.TrapKind
@@ -52,6 +55,7 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
     private val colliders = platforms + ground
     private val player = PhysicsBody(Vec2(level.layout.playerStartX, level.layout.playerStartY),
         width = 14f, height = 22f)
+    private val playerAnimation = CharacterAnimationController(CharacterAnimationSet.standard())
     private val difficultyScale = when (settings.difficulty) { "hard" -> 1.18f; "nightmare" -> 1.38f; else -> 1f }
     private val enemyMoveSpeed = 48f * difficultyScale
     private val motor = PlayerMotor(physics, runSpeed = 132f * difficultyScale, jumpSpeed = 475f)
@@ -155,9 +159,14 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
         motor.update(player, move, jumpPressed, dt, colliders)
         if (jumpPressed) audio.play(AudioEvent(AudioCue.JUMP))
         jumpWasDown = controls.jump
-        if (controls.attack && !wasAttacking) { attackTimer = 0.24f; audio.play(AudioEvent(AudioCue.ATTACK)) }
+        if (controls.attack && !wasAttacking) {
+            attackTimer = 0.24f
+            playerAnimation.attack()
+            audio.play(AudioEvent(AudioCue.ATTACK))
+        }
         wasAttacking = controls.attack
         attackTimer = (attackTimer - dt).coerceAtLeast(0f)
+        playerAnimation.update(player, dt)
 
         val hitTrap = level.layout.traps.any { trap ->
             player.bounds.overlaps(Aabb(trap.x, trap.y, trap.x + trap.width, trap.y + trap.height))
@@ -350,15 +359,15 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
     }
 
     private fun drawPlayerTexture() {
-        val moving = abs(player.velocity.x) > 8f
-        val row = when {
-            attackTimer > 0f -> 3
-            !player.grounded -> 2
-            moving -> 1
-            else -> 0
+        val row = when (playerAnimation.state) {
+            CharacterState.IDLE -> 0
+            CharacterState.RUN -> 1
+            CharacterState.JUMP, CharacterState.FALL -> 2
+            CharacterState.ATTACK, CharacterState.HURT, CharacterState.DEATH -> 3
         }
-        val fps = if (row == 0) 4f else if (row == 3) 14f else 10f
-        val frame = ((elapsed * fps).toInt() % 4).coerceIn(0, 3)
+        // The current authored player atlas is a 4-column, 4-row sheet.
+        // AnimationPlayer supplies frame timing; the state selects the atlas row.
+        val frame = playerAnimation.player.currentFrame.coerceIn(0, 3)
         val x = sx(player.position.x) - 9f
         val y = sy(player.position.y) - 15f
         textures?.drawPlayer(x, y, 34f, 40f, frame, row, facing < 0f)
