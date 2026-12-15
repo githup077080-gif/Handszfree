@@ -29,3 +29,8 @@ Run `gradle :app:assembleDebug` with Android SDK 35 installed.
 The current scene is a renderer diagnostic, not final SHADOWFALL art or a playable level.
 Texture atlases, sprite animation rendering, collision geometry, touch controls, audio
 playback, lighting, and authored levels remain future milestones.
+
+
+## Audio Engine
+
+ShadowCore now includes a channel-based audio bus, music transition director, and an Android playback adapter for SoundPool sound effects and looping MediaPlayer music. Provide actual audio resources through the adapter maps; no placeholder sound assets are bundled yet. Unit tests cover volume scaling, mute/pause, ducking, and music fades.
