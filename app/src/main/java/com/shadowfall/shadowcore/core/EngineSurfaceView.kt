@@ -4,14 +4,15 @@ import android.content.Context
 import android.opengl.GLSurfaceView
 import android.view.MotionEvent
 import com.shadowfall.shadowcore.levels.LevelDefinition
+import com.shadowfall.shadowcore.ui.GameSettings
 import kotlin.math.min
 
-class EngineSurfaceView(context: Context, level: LevelDefinition) : GLSurfaceView(context) {
+class EngineSurfaceView(context: Context, level: LevelDefinition, settings: GameSettings) : GLSurfaceView(context) {
     private val gameInput = GameInput()
 
     init {
         setEGLContextClientVersion(3)
-        setRenderer(ShadowRenderer(gameInput, context.applicationContext, level))
+        setRenderer(ShadowRenderer(gameInput, context.applicationContext, level, settings))
         renderMode = RENDERMODE_CONTINUOUSLY
         preserveEGLContextOnPause = true
         isFocusable = true
