@@ -25,19 +25,28 @@ class RuntimeEnemyTest {
         assertTrue(enemy.x > 100f)
     }
 
-    @Test fun enemyCanBeDefeatedByPlayerAttack() {
+    @Test fun normalEnemyRequiresTwoHitsToDefeat() {
         val enemy = RuntimeEnemy(EnemySpawn("forest_enemy_1", 100f, 128f, 50f, 160f))
-        val result = enemy.update(125f, 128f, true, 0.016f)
-        assertTrue(result.defeated)
+        assertFalse(enemy.takeDamage())
+        assertTrue(enemy.alive)
+        assertTrue(enemy.takeDamage())
         assertFalse(enemy.alive)
     }
 
     @Test fun defeatedEnemyDoesNotMoveAgain() {
         val enemy = RuntimeEnemy(EnemySpawn("forest_enemy_1", 100f, 128f, 50f, 160f))
-        enemy.update(110f, 128f, true, 0.016f)
+        enemy.takeDamage(2)
         val stoppedAt = enemy.x
         repeat(10) { enemy.update(150f, 128f, false, 0.05f) }
         assertEquals(stoppedAt, enemy.x, 0.001f)
+    }
+
+    @Test fun bossHasMoreHealthThanNormalEnemy() {
+        val boss = RuntimeEnemy(EnemySpawn("world_1_boss", 100f, 128f, 50f, 160f))
+        repeat(7) { assertFalse(boss.takeDamage()) }
+        assertTrue(boss.alive)
+        assertTrue(boss.takeDamage())
+        assertFalse(boss.alive)
     }
 
     @Test fun bossUsesLargerDetectionRangeAndCanDamagePlayer() {
