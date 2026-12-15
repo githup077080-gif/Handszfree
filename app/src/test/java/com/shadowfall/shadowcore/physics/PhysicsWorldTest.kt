@@ -16,7 +16,7 @@ class PhysicsWorldTest {
     }
 
     @Test fun movingBodyStopsAtWall() {
-        val body = PhysicsBody(Vec2(10f, 20f), Vec2(500f, 0f), gravityScale = 0f, width = 10f, height = 20f)
+        val body = PhysicsBody(Vec2(10f, 20f), Vec2(1000f, 0f), gravityScale = 0f, width = 10f, height = 20f)
         PhysicsWorld().step(body, 0.1f, listOf(wall))
         assertTrue("body must stop before wall", body.position.x + body.width <= wall.bounds.left + 0.001f)
         assertEquals(0f, body.velocity.x, 0.001f)
