@@ -6,16 +6,33 @@ import android.view.Window
 import android.view.WindowManager
 import android.widget.FrameLayout
 import com.shadowfall.shadowcore.core.EngineSurfaceView
+import com.shadowfall.shadowcore.levels.LevelDefinition
+import com.shadowfall.shadowcore.ui.GameMenuView
+import com.shadowfall.shadowcore.ui.GameSettings
 import com.shadowfall.shadowcore.ui.SplashScreenView
 
 class MainActivity : Activity() {
-    private lateinit var engineView: EngineSurfaceView
     private lateinit var root: FrameLayout
+    private var engineView: EngineSurfaceView? = null
+    private var menuView: GameMenuView? = null
+    private var showingGame = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         window.setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        applyImmersiveMode()
+        root = FrameLayout(this)
+        val splash = SplashScreenView(this) { view ->
+            view.animate().alpha(0f).setDuration(650L).withEndAction { showMenu() }.start()
+        }
+        root.addView(splash, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(root)
+    }
+
+    private fun applyImmersiveMode() {
         window.decorView.systemUiVisibility = (
             android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or
                 android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
@@ -23,33 +40,42 @@ class MainActivity : Activity() {
                 android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
                 android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            )
+        )
+    }
 
-        root = FrameLayout(this)
-        engineView = EngineSurfaceView(this)
-        root.addView(engineView, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT
-        ))
-        val splash = SplashScreenView(this) {
-            it.animate().alpha(0f).setDuration(650L).withEndAction {
-                root.removeView(it)
-            }.start()
-        }
-        root.addView(splash, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT
-        ))
-        setContentView(root)
+    private fun showMenu() {
+        engineView?.onPause()
+        engineView = null
+        showingGame = false
+        menuView = GameMenuView(this) { level, settings -> startGame(level, settings) }
+        setContentView(menuView)
+        applyImmersiveMode()
+    }
+
+    private fun startGame(level: LevelDefinition, settings: GameSettings) {
+        settings.save(this)
+        engineView?.onPause()
+        val view = EngineSurfaceView(this, level)
+        engineView = view
+        showingGame = true
+        setContentView(view)
+        applyImmersiveMode()
+        view.onResume()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (showingGame) showMenu() else super.onBackPressed()
     }
 
     override fun onResume() {
         super.onResume()
-        if (::engineView.isInitialized) engineView.onResume()
+        engineView?.onResume()
+        applyImmersiveMode()
     }
 
     override fun onPause() {
-        if (::engineView.isInitialized) engineView.onPause()
+        engineView?.onPause()
         super.onPause()
     }
 }
