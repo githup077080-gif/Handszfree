@@ -83,7 +83,7 @@ func play_sfx(event_id: StringName) -> void:
 	_sfx_index = (_sfx_index + 1) % _sfx_players.size()
 	player.stop()
 	player.stream = _make_tone(frequency, duration, decay, noise)
-	player.volume_db = -6.0 * (1.0 - master_volume)
+	player.volume_db = linear_to_db(maxf(0.001, master_volume))
 	player.play()
 
 func set_master_volume(value: float) -> void:
