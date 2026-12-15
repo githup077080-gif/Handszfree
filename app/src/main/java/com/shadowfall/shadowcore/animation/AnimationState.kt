@@ -58,7 +58,7 @@ class AnimationPlayer {
     fun update(deltaSeconds: Float) {
         val active = clip ?: return
         if (isFinished || playbackSpeed == 0f || deltaSeconds <= 0f) return
-        elapsed += deltaSeconds.coerceAtMost(0.1f) * playbackSpeed
+        elapsed += deltaSeconds.coerceAtLeast(0f) * playbackSpeed
         val frameDuration = 1f / active.framesPerSecond
         while (elapsed >= frameDuration && !isFinished) {
             elapsed -= frameDuration
