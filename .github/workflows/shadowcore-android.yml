@@ -18,7 +18,19 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Run unit tests and build debug APK
-        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt $attempt/3"
+            if gradle --no-daemon --refresh-dependencies :app:testDebugUnitTest :app:assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build failed; retrying dependency resolution in 20 seconds."
+              sleep 20
+            fi
+          done
+          exit 1
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
