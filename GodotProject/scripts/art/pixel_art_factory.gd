@@ -149,7 +149,7 @@ static func background_texture(seed_value: int = 17) -> Texture2D:
 			_rect(img, wx, base + 22, 5, 10, Color("#9b4058"))
 		for px in range(x - 5, x + w + 6):
 			var roof_y := base - int((1.0 - absf(float(px - (x + w/2)) / float(w/2))) * 24.0)
-			if roof_y >= 0 and roof_y < 360:
+			if px >= 0 and px < 640 and roof_y >= 0 and roof_y < 360:
 				img.set_pixel(px, roof_y, Color("#171525"))
 				if roof_y + 1 < 360: img.set_pixel(px, roof_y + 1, Color("#171525"))
 	for y in range(285, 360):
