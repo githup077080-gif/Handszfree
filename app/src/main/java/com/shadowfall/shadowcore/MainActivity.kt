@@ -65,7 +65,7 @@ class MainActivity : Activity() {
     }
 
     private fun openSceneEditor(project: StudioProject) {
-        setContentView(SceneEditorView(this, project) { openProject(project) })
+        setContentView(SceneEditorView(this, project, { openProject(project) }) { level -> startGame(level, GameSettings.load(this)) })
         applyImmersiveMode()
     }
 

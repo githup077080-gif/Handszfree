@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.*
 import org.json.JSONArray
 import org.json.JSONObject
+import com.shadowfall.shadowcore.levels.LevelDefinition
 import kotlin.math.max
 import kotlin.math.min
 
@@ -45,7 +46,7 @@ object SceneStore {
     }
 }
 
-class SceneEditorView(context: Context, private val project: StudioProject, private val onBack: () -> Unit) : LinearLayout(context) {
+class SceneEditorView(context: Context, private val project: StudioProject, private val onBack: () -> Unit, private val onPlay: (LevelDefinition) -> Unit) : LinearLayout(context) {
     private val objects = SceneStore.load(context, project.id)
     private var selectedTool = "PLATFORM"
     private val canvasView = SceneCanvas(context, objects) { selectedTool }
@@ -59,6 +60,13 @@ class SceneEditorView(context: Context, private val project: StudioProject, priv
             text = "SCENE EDITOR  •  " + project.name; setTextColor(Color.WHITE); textSize = 14f
             setPadding(8, 8, 8, 8)
         }, LayoutParams(0, 52, 1f))
+        header.addView(Button(context).apply {
+            text = "PLAY"; setOnClickListener {
+                runCatching { SceneLevelAdapter.toLevel(project, objects) }
+                    .onSuccess { onPlay(it) }
+                    .onFailure { status.text = it.message ?: "Scene cannot be played" }
+            }
+        })
         header.addView(Button(context).apply {
             text = "SAVE"; setOnClickListener {
                 SceneStore.save(this@SceneEditorView.context, project.id, objects)
