@@ -31,7 +31,7 @@ data class LevelDefinition(
     val kind: StageKind, val layout: LevelLayout, val bossId: String? = null
 )
 
-/** Seven themed worlds, each with seven concrete data-driven stage layouts. */
+/** Seven themed worlds containing 100 individually seeded, data-driven stages. */
 object ShadowfallCampaign {
     val worldDefinitions = listOf(
         WorldDefinition("forgotten_castle", "Forgotten Castle", "ruined stone halls", 1),
@@ -42,71 +42,98 @@ object ShadowfallCampaign {
         WorldDefinition("demon_fortress", "Demon Fortress", "obsidian keeps and infernal machinery", 6),
         WorldDefinition("end_of_shadows", "End of Shadows", "the fractured heart of darkness", 7)
     )
+
+    // 15 + 15 + 14 + 14 + 14 + 14 + 14 = 100 campaign stages.
+    val stageCounts = listOf(15, 15, 14, 14, 14, 14, 14)
     val worlds = worldDefinitions.map { it.name }
+    private val worldOffsets = stageCounts.runningFold(0) { total, count -> total + count }
     val levels = worldDefinitions.flatMapIndexed { worldIndex, world ->
-        (1..7).map { stage -> createLevel(worldIndex, world, stage) }
+        (1..stageCounts[worldIndex]).map { stage -> createLevel(worldIndex, world, stage) }
     }
 
     fun level(worldIndex: Int, stageIndex: Int): LevelDefinition? {
-        if (worldIndex !in 0..6 || stageIndex !in 1..7) return null
-        return levels[worldIndex * 7 + stageIndex - 1]
+        if (worldIndex !in worldDefinitions.indices || stageIndex !in 1..stageCounts[worldIndex]) return null
+        return levels[worldOffsets[worldIndex] + stageIndex - 1]
     }
 
+    fun levelById(id: String): LevelDefinition? = levels.firstOrNull { it.id == id }
+
     private fun createLevel(worldIndex: Int, world: WorldDefinition, stage: Int): LevelDefinition {
-        val seed = worldIndex * 7 + stage
-        val difficulty = (world.baseDifficulty + stage - 1).coerceAtMost(10)
+        val seed = worldIndex * 20 + stage
+        val finalStage = stageCounts[worldIndex]
+        val difficulty = (world.baseDifficulty + (stage - 1) / 2).coerceAtMost(10)
         val kind = when {
-            stage == 7 -> StageKind.BOSS
-            stage == 4 -> StageKind.TRAP_GAUNTLET
-            stage == 2 || stage == 5 -> StageKind.COMBAT
+            stage == finalStage -> StageKind.BOSS
+            stage % 4 == 0 -> StageKind.TRAP_GAUNTLET
+            stage % 5 == 0 || stage % 3 == 0 -> StageKind.COMBAT
             else -> StageKind.PLATFORMING
         }
-        val levelWidth = 960f + seed * 12f
+        val levelWidth = 960f + seed * 16f + (stage % 3) * 80f
+        val platformCount = 10 + (seed % 5)
         val platforms = buildList {
-            val count = 10 + seed % 4
-            repeat(count) { i ->
-                val x = i * (levelWidth / count)
-                val y = if (i % 3 == 0) 160f else 126f - ((seed + i * 5) % 4) * 20f
-                val width = (levelWidth / count * 0.78f).coerceAtLeast(48f)
+            repeat(platformCount) { i ->
+                val x = i * (levelWidth / platformCount)
+                val pattern = (seed + i * 3) % 6
+                val y = when (pattern) {
+                    0 -> 158f
+                    1 -> 118f
+                    2 -> 82f
+                    3 -> 138f
+                    4 -> 98f
+                    else -> 150f
+                }
+                val width = (levelWidth / platformCount * (0.62f + ((seed + i) % 3) * 0.07f)).coerceAtLeast(44f)
                 add(PlatformDefinition(x, y, width))
             }
         }
+
         val trapKinds = TrapKind.values()
-        val trapCount = 2 + worldIndex / 2 + stage % 3
+        val trapCount = 2 + worldIndex / 2 + stage % 4
         val traps = (0 until trapCount).map { i ->
-            val x = 55f + i * ((levelWidth - 110f) / trapCount)
-            val trapKind = trapKinds[(seed + i) % trapKinds.size]
+            val x = 48f + i * ((levelWidth - 96f) / trapCount)
+            val trapKind = trapKinds[(seed + i * 2) % trapKinds.size]
             val timed = trapKind == TrapKind.FIRE_JET || trapKind == TrapKind.SWINGING_BLADE
             TrapDefinition(
-                "trap_" + seed + "_" + i, trapKind, x,
+                "trap_" + (worldIndex + 1) + "_" + stage + "_" + i, trapKind, x,
                 if (trapKind == TrapKind.FALLING_BLOCK) 72f else 148f,
                 if (trapKind == TrapKind.SWINGING_BLADE) 18f else 24f,
                 if (trapKind == TrapKind.FALLING_BLOCK) 30f else 12f,
-                if (timed) 2f + seed % 3 else 0f,
-                if (timed) 0.8f else 0f
+                if (timed) 1.6f + seed % 4 * 0.35f else 0f,
+                if (timed) 0.65f + (stage % 3) * 0.1f else 0f
             )
         }
-        val enemies = if (kind == StageKind.PLATFORMING) emptyList() else
-            buildList {
-                val count = if (stage == 7) 1 else 1 + stage % 3
-                repeat(count) { i ->
-                    val x = 120f + i * ((levelWidth - 240f) / count)
-                    add(EnemySpawn(
-                        if (stage == 7) "world_" + (worldIndex + 1) + "_boss"
-                        else "world_" + (worldIndex + 1) + "_enemy_" + ((seed + i) % 3 + 1),
-                        x, 128f, (x - 48f).coerceAtLeast(0f), (x + 48f).coerceAtMost(levelWidth)
-                    ))
-                }
+
+        val enemyCount = when (kind) {
+            StageKind.BOSS -> 1
+            StageKind.COMBAT -> 2 + stage % 3
+            StageKind.TRAP_GAUNTLET -> 1 + stage % 2
+            StageKind.PLATFORMING -> if (stage % 6 == 0) 1 else 0
+        }
+        val enemies = buildList {
+            repeat(enemyCount) { i ->
+                val x = 120f + i * ((levelWidth - 240f) / enemyCount.coerceAtLeast(1))
+                val boss = kind == StageKind.BOSS
+                add(EnemySpawn(
+                    if (boss) "world_" + (worldIndex + 1) + "_boss"
+                    else "world_" + (worldIndex + 1) + "_enemy_" + ((seed + i) % 4 + 1),
+                    x, 128f, (x - 56f).coerceAtLeast(0f), (x + 56f).coerceAtMost(levelWidth)
+                ))
             }
+        }
+
+        val checkpoints = if (stage % 5 == 0 || kind == StageKind.BOSS) {
+            listOf(CheckpointDefinition(levelWidth * 0.34f, 128f),
+                CheckpointDefinition(levelWidth * 0.68f, 128f))
+        } else listOf(CheckpointDefinition(levelWidth * 0.5f, 128f))
+
         val layout = LevelLayout(
             levelWidth, 180f, 16f, 120f,
-            levelWidth - 32f, 120f, platforms, traps, enemies,
-            listOf(CheckpointDefinition(levelWidth * 0.5f, 128f))
+            levelWidth - 32f, 120f, platforms, traps, enemies, checkpoints
         )
+        val bossId = if (kind == StageKind.BOSS) "world" + (worldIndex + 1) + "_boss" else null
         return LevelDefinition(
             "world" + (worldIndex + 1) + "_stage" + stage,
-            world.name, stage, world.name + " - " + stage, difficulty, kind, layout,
-            if (stage == 7) "world" + (worldIndex + 1) + "_boss" else null
+            world.name, stage, world.name + " - " + stage, difficulty, kind, layout, bossId
         )
     }
 }
