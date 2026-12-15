@@ -8,7 +8,8 @@ data class EnemyRuntimeUpdate(
     val attackedPlayer: Boolean = false,
     val defeated: Boolean = false,
     val bossPhase: BossPhase? = null,
-    val telegraphing: Boolean = false
+    val telegraphing: Boolean = false,
+    val bossAttackPattern: BossAttackPattern? = null
 )
 
 /** One independently simulated enemy instance created from a level spawn record. */
@@ -80,13 +81,20 @@ class RuntimeEnemy(
             if (decision.horizontalDirection != 0f) facing = if (decision.horizontalDirection > 0f) 1f else -1f
             x = (x + decision.horizontalDirection * moveSpeed * dt)
                 .coerceIn(spawn.patrolMinX, spawn.patrolMaxX)
+            val attackRange = when (decision.attackPattern) {
+                BossAttackPattern.MELEE -> 38f
+                BossAttackPattern.DASH -> 54f
+                BossAttackPattern.GROUND_SLAM -> 72f
+            }
+            val verticalRange = if (decision.attackPattern == BossAttackPattern.GROUND_SLAM) 58f else 42f
             val hitPlayer = decision.shouldAttack &&
-                abs(playerX - x) <= 38f && verticallyAligned
+                abs(playerX - x) <= attackRange && abs(playerY - y) < verticalRange
             return EnemyRuntimeUpdate(
                 state = if (decision.shouldAttack) EnemyState.ATTACK else if (decision.telegraphing) EnemyState.ALERT else EnemyState.CHASE,
                 attackedPlayer = hitPlayer,
                 bossPhase = decision.phase,
-                telegraphing = decision.telegraphing
+                telegraphing = decision.telegraphing,
+                bossAttackPattern = if (decision.shouldAttack) decision.attackPattern else null
             )
         }
 
