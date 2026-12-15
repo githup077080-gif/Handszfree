@@ -3,10 +3,7 @@ package com.shadowfall.shadowcore.core
 import android.content.Context
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
-import com.shadowfall.shadowcore.ai.EnemyBrain
-import com.shadowfall.shadowcore.ai.EnemyConfig
-import com.shadowfall.shadowcore.ai.EnemyPerception
-import com.shadowfall.shadowcore.ai.EnemyState
+import com.shadowfall.shadowcore.ai.RuntimeEnemy
 import com.shadowfall.shadowcore.audio.AndroidAudioEngine
 import com.shadowfall.shadowcore.audio.AudioBus
 import com.shadowfall.shadowcore.audio.AudioChannel
@@ -57,15 +54,8 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
         width = 14f, height = 22f)
     private val playerAnimation = CharacterAnimationController(CharacterAnimationSet.standard())
     private val difficultyScale = when (settings.difficulty) { "hard" -> 1.18f; "nightmare" -> 1.38f; else -> 1f }
-    private val enemyMoveSpeed = 48f * difficultyScale
     private val motor = PlayerMotor(physics, runSpeed = 132f * difficultyScale, jumpSpeed = 475f)
-    private val enemyBrain = EnemyBrain(EnemyConfig(
-        detectionRange = 150f, attackRange = 25f, moveSpeed = 48f,
-        patrolMinX = 205f, patrolMaxX = 315f, attackCooldown = 1.1f
-    ))
-    private var enemyX = 260f
-    private var enemyAlive = true
-    private var enemyFacing = -1f
+    private val enemies = level.layout.enemies.map { RuntimeEnemy(it, difficultyScale) }
     private var checkpointX = level.layout.playerStartX
     private var checkpointY = level.layout.playerStartY
     private var jumpWasDown = false
@@ -180,23 +170,21 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
             }
         }
 
-        if (enemyAlive) {
-            val distance = abs(player.position.x - enemyX)
-            val decision = enemyBrain.update(
-                EnemyPerception(enemyX, player.position.x, distance, distance < 150f), dt
+        enemies.forEach { enemy ->
+            if (!enemy.alive) return@forEach
+            val result = enemy.update(
+                playerX = player.position.x,
+                playerY = player.position.y,
+                playerAttacking = attackTimer > 0f,
+                deltaSeconds = dt
             )
-            enemyFacing = decision.horizontalDirection
-            if (decision.state == EnemyState.PATROL || decision.state == EnemyState.CHASE) {
-                enemyX = (enemyX + decision.horizontalDirection * enemyMoveSpeed * dt).coerceIn(205f, 315f)
+            if (result.defeated) {
+                audio.play(AudioEvent(if (enemy.type.contains("boss", true)) AudioCue.BOSS_DEATH else AudioCue.HIT))
             }
-            if (attackTimer > 0f && distance < 42f &&
-                abs(player.position.y - 128f) < 38f) {
-                enemyBrain.markDead()
-                enemyAlive = false
-                audio.play(AudioEvent(if (level.kind.name == "BOSS") AudioCue.BOSS_DEATH else AudioCue.HIT))
+            if (result.attackedPlayer) {
+                audio.play(AudioEvent(AudioCue.HIT))
+                respawn()
             }
-            if (distance < 15f && abs(player.position.y - 128f) < 25f &&
-                decision.state == EnemyState.ATTACK) { audio.play(AudioEvent(AudioCue.HIT)); respawn() }
         }
 
         if (player.position.x >= level.layout.exitX - 18f && !completed) { completed = true; audio.play(AudioEvent(AudioCue.COLLECT, AudioChannel.UI)); audio.stopMusic(1.5f) }
@@ -350,10 +338,17 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
                 camera.worldToScreenSize(visualHeight), variant, elapsed
             )
         }
-        if (enemyAlive && enemyX in (left - 40f)..(right + 40f)) {
+        enemies.forEach { enemy ->
+            if (!enemy.alive || enemy.x !in (left - 40f)..(right + 40f)) return@forEach
+            val variant = when {
+                enemy.type.contains("boss", true) -> 3
+                enemy.type.endsWith("_4") -> 2
+                enemy.type.endsWith("_3") -> 1
+                else -> 0
+            }
             textureRenderer.drawEnemy(
-                sx(enemyX) - 13f, sy(128f) - 24f, 28f, 30f,
-                variant = 1, flipX = enemyFacing < 0f, frame = (elapsed * 5f).toInt()
+                sx(enemy.x) - 13f, sy(enemy.y) - 24f, 28f, 30f,
+                variant = variant, flipX = enemy.facing < 0f, frame = (elapsed * 5f).toInt()
             )
         }
     }
