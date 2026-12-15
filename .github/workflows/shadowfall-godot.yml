@@ -58,9 +58,6 @@ jobs:
           [resource]
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/debug_keystore = "$HOME/.android/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_password = "android"
           EOF
       - name: Validate world and stage catalog
         run: python3 GodotProject/tools/validate_project.py
@@ -77,9 +74,13 @@ jobs:
           timeout 30s godot --headless --path GodotProject --quit-after 5 2>&1 | tee godot-smoke.log
           if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR:" godot-smoke.log; then exit 1; fi
       - name: Export Android ARM64 APK
+        shell: bash
         run: |
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
           mkdir -p build
-          godot --headless --path GodotProject --install-android-build-template --export-debug "Android" build/SHADOWFALL-debug.apk
+          godot --headless --path GodotProject --install-android-build-template --export-debug "Android" build/SHADOWFALL-debug.apk 2>&1 | tee android-export.log
           test -s build/SHADOWFALL-debug.apk
       - uses: actions/upload-artifact@v4
         with:
