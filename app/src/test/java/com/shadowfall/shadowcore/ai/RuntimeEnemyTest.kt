@@ -67,6 +67,26 @@ class RuntimeEnemyTest {
         assertFalse(first.attackedPlayer)
     }
 
+    @Test fun bossAttackPatternEscalatesWithHealthPhase() {
+        val boss = RuntimeEnemy(EnemySpawn("world_1_boss", 100f, 128f, 50f, 160f))
+        repeat(4) { boss.takeDamage() }
+        boss.update(120f, 128f, false, 0.016f)
+        var phaseTwoPattern: BossAttackPattern? = null
+        repeat(80) {
+            val result = boss.update(120f, 128f, false, 0.05f)
+            if (result.bossAttackPattern != null) phaseTwoPattern = result.bossAttackPattern
+        }
+        assertEquals(BossAttackPattern.DASH, phaseTwoPattern)
+        repeat(2) { boss.takeDamage() }
+        boss.update(120f, 128f, false, 0.016f)
+        var phaseThreePattern: BossAttackPattern? = null
+        repeat(80) {
+            val result = boss.update(120f, 128f, false, 0.05f)
+            if (result.bossAttackPattern != null) phaseThreePattern = result.bossAttackPattern
+        }
+        assertEquals(BossAttackPattern.GROUND_SLAM, phaseThreePattern)
+    }
+
     @Test fun bossUsesLargerDetectionRangeAndCanDamagePlayer() {
         val boss = RuntimeEnemy(EnemySpawn("world_1_boss", 100f, 128f, 50f, 160f))
         val result = boss.update(105f, 128f, false, 0.016f)
