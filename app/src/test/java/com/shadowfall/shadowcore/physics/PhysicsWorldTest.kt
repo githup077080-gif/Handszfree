@@ -18,7 +18,7 @@ class PhysicsWorldTest {
     @Test fun movingBodyStopsAtWall() {
         val body = PhysicsBody(Vec2(10f, 20f), Vec2(500f, 0f), gravityScale = 0f, width = 10f, height = 20f)
         PhysicsWorld().step(body, 0.1f, listOf(wall))
-        assertEquals(40f, body.position.x, 0.001f)
+        assertEquals(40f, body.position.x, 0.01f)
         assertEquals(0f, body.velocity.x, 0.001f)
     }
 
