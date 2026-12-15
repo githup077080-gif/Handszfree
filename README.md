@@ -2,11 +2,15 @@
 
 Custom Android-first 2D engine foundation for SHADOWFALL.
 
-## Foundation
+## Implemented foundation
 - Kotlin Android application shell
 - OpenGL ES 3.0 rendering surface
 - Bounded fixed-step simulation clock
 - Initial physics, animation, enemy AI state, campaign, and audio models
+- Virtual 320x180 pixel coordinate space
+- Integer-scaled, centered pixel viewport
+- GPU-backed colored-quad sprite batch
+- Pixel-snapped 2D camera foundation
 - GitHub Actions Android debug APK build
 
 ## SHADOWFALL campaign target
@@ -22,6 +26,6 @@ Seven worlds with seven stages each (49 stages):
 ## Build
 Run `gradle :app:assembleDebug` with Android SDK 35 installed.
 
-The current renderer is a diagnostic pixel frame, not final game art. Sprite batching,
-pixel-perfect camera, collision geometry, touch controls, audio playback, and playable
-levels are subsequent milestones and are not yet complete.
+The current scene is a renderer diagnostic, not final SHADOWFALL art or a playable level.
+Texture atlases, sprite animation rendering, collision geometry, touch controls, audio
+playback, lighting, and authored levels remain future milestones.
