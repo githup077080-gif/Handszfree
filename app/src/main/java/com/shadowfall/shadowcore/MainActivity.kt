@@ -10,12 +10,16 @@ import com.shadowfall.shadowcore.levels.LevelDefinition
 import com.shadowfall.shadowcore.ui.GameMenuView
 import com.shadowfall.shadowcore.ui.GameSettings
 import com.shadowfall.shadowcore.ui.SplashScreenView
+import com.shadowfall.shadowcore.studio.StudioHomeView
+import com.shadowfall.shadowcore.studio.ProjectWorkspaceView
+import com.shadowfall.shadowcore.studio.StudioProject
 
 class MainActivity : Activity() {
     private lateinit var root: FrameLayout
     private var engineView: EngineSurfaceView? = null
     private var menuView: GameMenuView? = null
     private var showingGame = false
+    private var showingStudio = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,7 +28,7 @@ class MainActivity : Activity() {
         applyImmersiveMode()
         root = FrameLayout(this)
         val splash = SplashScreenView(this) { view ->
-            view.animate().alpha(0f).setDuration(650L).withEndAction { showMenu() }.start()
+            view.animate().alpha(0f).setDuration(650L).withEndAction { showStudioHome() }.start()
         }
         root.addView(splash, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
@@ -43,10 +47,27 @@ class MainActivity : Activity() {
         )
     }
 
+    private fun showStudioHome() {
+        engineView?.onPause()
+        engineView = null
+        showingGame = false
+        showingStudio = true
+        setContentView(StudioHomeView(this) { project -> openProject(project) })
+        applyImmersiveMode()
+    }
+
+    private fun openProject(project: StudioProject) {
+        showingStudio = false
+        val launchGame: (() -> Unit)? = if (project.id == "shadowfall") ({ showMenu() }) else null
+        setContentView(ProjectWorkspaceView(this, project, { showStudioHome() }, launchGame))
+        applyImmersiveMode()
+    }
+
     private fun showMenu() {
         engineView?.onPause()
         engineView = null
         showingGame = false
+        showingStudio = false
         menuView = GameMenuView(this) { level, settings -> startGame(level, settings) }
         setContentView(menuView)
         applyImmersiveMode()
@@ -65,7 +86,7 @@ class MainActivity : Activity() {
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (showingGame) showMenu() else super.onBackPressed()
+        if (showingGame) showMenu() else if (!showingStudio) showStudioHome() else super.onBackPressed()
     }
 
     override fun onResume() {
