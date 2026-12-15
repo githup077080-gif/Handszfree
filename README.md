@@ -1,21 +1,15 @@
 # SHADOWFALL
 
-A colorful dark-fantasy pixel-art 2D platform adventure.
+Dark-fantasy precision platformer built with Godot 4.3.
 
-## First playable foundation
-- 7 worlds × 7 stages = 49 planned stages.
-- Player movement and jump prototype.
-- Shared trap scene script with spike, falling floor, saw and fake-safe trap types.
-- World theme and hazard catalog in `data/worlds.json`.
-- 640×360 logical viewport with pixel-friendly rendering.
+## Active development
+The clean rebuild is maintained on **godot-rebuild** under `GodotProject/`. The old prototype on `main` is preserved as a reference and is not the active production project.
 
-## Controls
-- Left / Right: move
-- Space / Enter: jump
-- Esc: pause
+## Production target
+- Seven distinct worlds and 49 individually authored stages.
+- Original high-quality pixel art, character animation and world-specific visual identity.
+- Precision platforming, reactive traps, enemy behaviors and boss encounters.
+- Persistent progression, responsive UI, mobile touch controls and full audio.
+- GitHub Actions Android ARM64 debug APK pipeline.
 
-## Project
-Built with Godot 4.x. The engine project and Android export pipeline are maintained in this repository; no local computer setup is required from the player.
-
-## Current status
-Prototype foundation only. World maps, art, trap collision/activation, mobile touch controls, audio, save data and the complete 49-stage campaign are planned next and must be implemented and tested before release.
+The current rebuild commit establishes the modular foundation and validated stage catalog. It does not claim that all 49 levels or final production assets are complete.

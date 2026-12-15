@@ -1,4 +1,5 @@
 {
+  "schema_version": 1,
   "stages": [
     {
       "id": "W1-L1",
@@ -6,106 +7,113 @@
       "stage": 1,
       "title": "Forgotten Castle 1",
       "difficulty": 1,
-      "hazard_count": 2,
-      "hazards": [
-        "spike"
-      ],
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 101,
+      "hazard_budget": 2,
+      "hazards": [
+        "spike"
+      ]
     },
     {
       "id": "W1-L2",
       "world": 1,
       "stage": 2,
       "title": "Forgotten Castle 2",
-      "difficulty": 1,
-      "hazard_count": 4,
-      "hazards": [
-        "spike"
-      ],
+      "difficulty": 2,
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 102,
+      "hazard_budget": 4,
+      "hazards": [
+        "spike"
+      ]
     },
     {
       "id": "W1-L3",
       "world": 1,
       "stage": 3,
       "title": "Forgotten Castle 3",
-      "difficulty": 2,
-      "hazard_count": 6,
-      "hazards": [
-        "spike",
-        "fake_safe"
-      ],
+      "difficulty": 3,
       "checkpoint": true,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 103,
+      "hazard_budget": 6,
+      "hazards": [
+        "spike",
+        "false_floor"
+      ]
     },
     {
       "id": "W1-L4",
       "world": 1,
       "stage": 4,
       "title": "Forgotten Castle 4",
-      "difficulty": 2,
-      "hazard_count": 8,
-      "hazards": [
-        "spike",
-        "fake_safe"
-      ],
+      "difficulty": 4,
       "checkpoint": false,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 104,
+      "hazard_budget": 8,
+      "hazards": [
+        "spike",
+        "false_floor"
+      ]
     },
     {
       "id": "W1-L5",
       "world": 1,
       "stage": 5,
       "title": "Forgotten Castle 5",
-      "difficulty": 3,
-      "hazard_count": 10,
-      "hazards": [
-        "spike",
-        "fake_safe",
-        "falling_floor"
-      ],
+      "difficulty": 5,
       "checkpoint": false,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 105,
+      "hazard_budget": 10,
+      "hazards": [
+        "spike",
+        "false_floor",
+        "hidden_blade"
+      ]
     },
     {
       "id": "W1-L6",
       "world": 1,
       "stage": 6,
       "title": "Forgotten Castle 6",
-      "difficulty": 4,
-      "hazard_count": 12,
-      "hazards": [
-        "spike",
-        "fake_safe",
-        "falling_floor"
-      ],
+      "difficulty": 6,
       "checkpoint": true,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 106,
+      "hazard_budget": 12,
+      "hazards": [
+        "spike",
+        "false_floor",
+        "hidden_blade"
+      ]
     },
     {
       "id": "W1-L7",
       "world": 1,
       "stage": 7,
       "title": "Forgotten Castle 7",
-      "difficulty": 4,
-      "hazard_count": 14,
-      "hazards": [
-        "spike",
-        "fake_safe",
-        "falling_floor",
-        "hidden_blade"
-      ],
+      "difficulty": 7,
       "checkpoint": false,
       "secret_route": true,
-      "boss": false
+      "boss": true,
+      "design_seed": 107,
+      "hazard_budget": 14,
+      "hazards": [
+        "spike",
+        "false_floor",
+        "hidden_blade",
+        "falling_stone"
+      ]
     },
     {
       "id": "W2-L1",
@@ -113,106 +121,113 @@
       "stage": 1,
       "title": "The Abyss 1",
       "difficulty": 2,
-      "hazard_count": 4,
-      "hazards": [
-        "lava_jet"
-      ],
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 201,
+      "hazard_budget": 4,
+      "hazards": [
+        "lava_jet"
+      ]
     },
     {
       "id": "W2-L2",
       "world": 2,
       "stage": 2,
       "title": "The Abyss 2",
-      "difficulty": 2,
-      "hazard_count": 6,
-      "hazards": [
-        "lava_jet"
-      ],
+      "difficulty": 3,
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 202,
+      "hazard_budget": 6,
+      "hazards": [
+        "lava_jet"
+      ]
     },
     {
       "id": "W2-L3",
       "world": 2,
       "stage": 3,
       "title": "The Abyss 3",
-      "difficulty": 3,
-      "hazard_count": 8,
+      "difficulty": 4,
+      "checkpoint": true,
+      "secret_route": true,
+      "boss": false,
+      "design_seed": 203,
+      "hazard_budget": 8,
       "hazards": [
         "lava_jet",
         "moving_saw"
-      ],
-      "checkpoint": true,
-      "secret_route": true,
-      "boss": false
+      ]
     },
     {
       "id": "W2-L4",
       "world": 2,
       "stage": 4,
       "title": "The Abyss 4",
-      "difficulty": 3,
-      "hazard_count": 10,
+      "difficulty": 5,
+      "checkpoint": false,
+      "secret_route": true,
+      "boss": false,
+      "design_seed": 204,
+      "hazard_budget": 10,
       "hazards": [
         "lava_jet",
         "moving_saw"
-      ],
-      "checkpoint": false,
-      "secret_route": true,
-      "boss": false
+      ]
     },
     {
       "id": "W2-L5",
       "world": 2,
       "stage": 5,
       "title": "The Abyss 5",
-      "difficulty": 4,
-      "hazard_count": 12,
+      "difficulty": 6,
+      "checkpoint": false,
+      "secret_route": true,
+      "boss": false,
+      "design_seed": 205,
+      "hazard_budget": 12,
       "hazards": [
         "lava_jet",
         "moving_saw",
         "chain_trap"
-      ],
-      "checkpoint": false,
-      "secret_route": true,
-      "boss": false
+      ]
     },
     {
       "id": "W2-L6",
       "world": 2,
       "stage": 6,
       "title": "The Abyss 6",
-      "difficulty": 5,
-      "hazard_count": 14,
+      "difficulty": 7,
+      "checkpoint": true,
+      "secret_route": true,
+      "boss": false,
+      "design_seed": 206,
+      "hazard_budget": 14,
       "hazards": [
         "lava_jet",
         "moving_saw",
         "chain_trap"
-      ],
-      "checkpoint": true,
-      "secret_route": true,
-      "boss": false
+      ]
     },
     {
       "id": "W2-L7",
       "world": 2,
       "stage": 7,
       "title": "The Abyss 7",
-      "difficulty": 5,
-      "hazard_count": 16,
+      "difficulty": 8,
+      "checkpoint": false,
+      "secret_route": true,
+      "boss": true,
+      "design_seed": 207,
+      "hazard_budget": 16,
       "hazards": [
         "lava_jet",
         "moving_saw",
         "chain_trap",
-        "falling_ceiling"
-      ],
-      "checkpoint": false,
-      "secret_route": true,
-      "boss": false
+        "crusher"
+      ]
     },
     {
       "id": "W3-L1",
@@ -220,106 +235,113 @@
       "stage": 1,
       "title": "Cursed Forest 1",
       "difficulty": 3,
-      "hazard_count": 6,
-      "hazards": [
-        "ambush"
-      ],
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 301,
+      "hazard_budget": 6,
+      "hazards": [
+        "root_ambush"
+      ]
     },
     {
       "id": "W3-L2",
       "world": 3,
       "stage": 2,
       "title": "Cursed Forest 2",
-      "difficulty": 3,
-      "hazard_count": 8,
-      "hazards": [
-        "ambush"
-      ],
+      "difficulty": 4,
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 302,
+      "hazard_budget": 8,
+      "hazards": [
+        "root_ambush"
+      ]
     },
     {
       "id": "W3-L3",
       "world": 3,
       "stage": 3,
       "title": "Cursed Forest 3",
-      "difficulty": 4,
-      "hazard_count": 10,
-      "hazards": [
-        "ambush",
-        "chasing_root"
-      ],
+      "difficulty": 5,
       "checkpoint": true,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 303,
+      "hazard_budget": 10,
+      "hazards": [
+        "root_ambush",
+        "poison_mist"
+      ]
     },
     {
       "id": "W3-L4",
       "world": 3,
       "stage": 4,
       "title": "Cursed Forest 4",
-      "difficulty": 4,
-      "hazard_count": 12,
-      "hazards": [
-        "ambush",
-        "chasing_root"
-      ],
+      "difficulty": 6,
       "checkpoint": false,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 304,
+      "hazard_budget": 12,
+      "hazards": [
+        "root_ambush",
+        "poison_mist"
+      ]
     },
     {
       "id": "W3-L5",
       "world": 3,
       "stage": 5,
       "title": "Cursed Forest 5",
-      "difficulty": 5,
-      "hazard_count": 14,
-      "hazards": [
-        "ambush",
-        "chasing_root",
-        "false_path"
-      ],
+      "difficulty": 7,
       "checkpoint": false,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 305,
+      "hazard_budget": 14,
+      "hazards": [
+        "root_ambush",
+        "poison_mist",
+        "false_path"
+      ]
     },
     {
       "id": "W3-L6",
       "world": 3,
       "stage": 6,
       "title": "Cursed Forest 6",
-      "difficulty": 6,
-      "hazard_count": 16,
-      "hazards": [
-        "ambush",
-        "chasing_root",
-        "false_path"
-      ],
+      "difficulty": 8,
       "checkpoint": true,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 306,
+      "hazard_budget": 16,
+      "hazards": [
+        "root_ambush",
+        "poison_mist",
+        "false_path"
+      ]
     },
     {
       "id": "W3-L7",
       "world": 3,
       "stage": 7,
       "title": "Cursed Forest 7",
-      "difficulty": 6,
-      "hazard_count": 18,
-      "hazards": [
-        "ambush",
-        "chasing_root",
-        "false_path",
-        "poison_mist"
-      ],
+      "difficulty": 9,
       "checkpoint": false,
       "secret_route": true,
-      "boss": false
+      "boss": true,
+      "design_seed": 307,
+      "hazard_budget": 18,
+      "hazards": [
+        "root_ambush",
+        "poison_mist",
+        "false_path",
+        "living_vine"
+      ]
     },
     {
       "id": "W4-L1",
@@ -327,106 +349,113 @@
       "stage": 1,
       "title": "Hollow Temple 1",
       "difficulty": 4,
-      "hazard_count": 8,
-      "hazards": [
-        "reverse_gravity"
-      ],
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 401,
+      "hazard_budget": 8,
+      "hazards": [
+        "gravity_shift"
+      ]
     },
     {
       "id": "W4-L2",
       "world": 4,
       "stage": 2,
       "title": "Hollow Temple 2",
-      "difficulty": 4,
-      "hazard_count": 10,
-      "hazards": [
-        "reverse_gravity"
-      ],
+      "difficulty": 5,
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 402,
+      "hazard_budget": 10,
+      "hazards": [
+        "gravity_shift"
+      ]
     },
     {
       "id": "W4-L3",
       "world": 4,
       "stage": 3,
       "title": "Hollow Temple 3",
-      "difficulty": 5,
-      "hazard_count": 12,
-      "hazards": [
-        "reverse_gravity",
-        "teleport_floor"
-      ],
+      "difficulty": 6,
       "checkpoint": true,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 403,
+      "hazard_budget": 12,
+      "hazards": [
+        "gravity_shift",
+        "illusion_wall"
+      ]
     },
     {
       "id": "W4-L4",
       "world": 4,
       "stage": 4,
       "title": "Hollow Temple 4",
-      "difficulty": 5,
-      "hazard_count": 14,
-      "hazards": [
-        "reverse_gravity",
-        "teleport_floor"
-      ],
+      "difficulty": 7,
       "checkpoint": false,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 404,
+      "hazard_budget": 14,
+      "hazards": [
+        "gravity_shift",
+        "illusion_wall"
+      ]
     },
     {
       "id": "W4-L5",
       "world": 4,
       "stage": 5,
       "title": "Hollow Temple 5",
-      "difficulty": 6,
-      "hazard_count": 16,
-      "hazards": [
-        "reverse_gravity",
-        "teleport_floor",
-        "magic_laser"
-      ],
+      "difficulty": 8,
       "checkpoint": false,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 405,
+      "hazard_budget": 16,
+      "hazards": [
+        "gravity_shift",
+        "illusion_wall",
+        "arcane_laser"
+      ]
     },
     {
       "id": "W4-L6",
       "world": 4,
       "stage": 6,
       "title": "Hollow Temple 6",
-      "difficulty": 7,
-      "hazard_count": 18,
-      "hazards": [
-        "reverse_gravity",
-        "teleport_floor",
-        "magic_laser"
-      ],
+      "difficulty": 9,
       "checkpoint": true,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 406,
+      "hazard_budget": 18,
+      "hazards": [
+        "gravity_shift",
+        "illusion_wall",
+        "arcane_laser"
+      ]
     },
     {
       "id": "W4-L7",
       "world": 4,
       "stage": 7,
       "title": "Hollow Temple 7",
-      "difficulty": 7,
-      "hazard_count": 20,
-      "hazards": [
-        "reverse_gravity",
-        "teleport_floor",
-        "magic_laser",
-        "illusion_wall"
-      ],
+      "difficulty": 10,
       "checkpoint": false,
       "secret_route": true,
-      "boss": false
+      "boss": true,
+      "design_seed": 407,
+      "hazard_budget": 20,
+      "hazards": [
+        "gravity_shift",
+        "illusion_wall",
+        "arcane_laser",
+        "teleport_floor"
+      ]
     },
     {
       "id": "W5-L1",
@@ -434,106 +463,113 @@
       "stage": 1,
       "title": "Frozen Kingdom 1",
       "difficulty": 5,
-      "hazard_count": 10,
-      "hazards": [
-        "thin_ice"
-      ],
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 501,
+      "hazard_budget": 10,
+      "hazards": [
+        "thin_ice"
+      ]
     },
     {
       "id": "W5-L2",
       "world": 5,
       "stage": 2,
       "title": "Frozen Kingdom 2",
-      "difficulty": 5,
-      "hazard_count": 12,
-      "hazards": [
-        "thin_ice"
-      ],
+      "difficulty": 6,
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 502,
+      "hazard_budget": 12,
+      "hazards": [
+        "thin_ice"
+      ]
     },
     {
       "id": "W5-L3",
       "world": 5,
       "stage": 3,
       "title": "Frozen Kingdom 3",
-      "difficulty": 6,
-      "hazard_count": 14,
-      "hazards": [
-        "thin_ice",
-        "slippery_floor"
-      ],
+      "difficulty": 7,
       "checkpoint": true,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 503,
+      "hazard_budget": 14,
+      "hazards": [
+        "thin_ice",
+        "ice_spike"
+      ]
     },
     {
       "id": "W5-L4",
       "world": 5,
       "stage": 4,
       "title": "Frozen Kingdom 4",
-      "difficulty": 6,
-      "hazard_count": 16,
-      "hazards": [
-        "thin_ice",
-        "slippery_floor"
-      ],
+      "difficulty": 8,
       "checkpoint": false,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 504,
+      "hazard_budget": 16,
+      "hazards": [
+        "thin_ice",
+        "ice_spike"
+      ]
     },
     {
       "id": "W5-L5",
       "world": 5,
       "stage": 5,
       "title": "Frozen Kingdom 5",
-      "difficulty": 7,
-      "hazard_count": 18,
-      "hazards": [
-        "thin_ice",
-        "slippery_floor",
-        "ice_spikes"
-      ],
+      "difficulty": 9,
       "checkpoint": false,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 505,
+      "hazard_budget": 18,
+      "hazards": [
+        "thin_ice",
+        "ice_spike",
+        "frost_wind"
+      ]
     },
     {
       "id": "W5-L6",
       "world": 5,
       "stage": 6,
       "title": "Frozen Kingdom 6",
-      "difficulty": 8,
-      "hazard_count": 20,
-      "hazards": [
-        "thin_ice",
-        "slippery_floor",
-        "ice_spikes"
-      ],
+      "difficulty": 10,
       "checkpoint": true,
       "secret_route": true,
-      "boss": false
+      "boss": false,
+      "design_seed": 506,
+      "hazard_budget": 20,
+      "hazards": [
+        "thin_ice",
+        "ice_spike",
+        "frost_wind"
+      ]
     },
     {
       "id": "W5-L7",
       "world": 5,
       "stage": 7,
       "title": "Frozen Kingdom 7",
-      "difficulty": 8,
-      "hazard_count": 22,
-      "hazards": [
-        "thin_ice",
-        "slippery_floor",
-        "ice_spikes",
-        "frost_wind"
-      ],
+      "difficulty": 10,
       "checkpoint": false,
       "secret_route": true,
-      "boss": false
+      "boss": true,
+      "design_seed": 507,
+      "hazard_budget": 22,
+      "hazards": [
+        "thin_ice",
+        "ice_spike",
+        "frost_wind",
+        "falling_icicle"
+      ]
     },
     {
       "id": "W6-L1",
@@ -541,106 +577,113 @@
       "stage": 1,
       "title": "Demon Fortress 1",
       "difficulty": 6,
-      "hazard_count": 12,
-      "hazards": [
-        "flame_jet"
-      ],
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 601,
+      "hazard_budget": 12,
+      "hazards": [
+        "flame_jet"
+      ]
     },
     {
       "id": "W6-L2",
       "world": 6,
       "stage": 2,
       "title": "Demon Fortress 2",
-      "difficulty": 6,
-      "hazard_count": 14,
-      "hazards": [
-        "flame_jet"
-      ],
+      "difficulty": 7,
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 602,
+      "hazard_budget": 14,
+      "hazards": [
+        "flame_jet"
+      ]
     },
     {
       "id": "W6-L3",
       "world": 6,
       "stage": 3,
       "title": "Demon Fortress 3",
-      "difficulty": 7,
-      "hazard_count": 16,
+      "difficulty": 8,
+      "checkpoint": true,
+      "secret_route": true,
+      "boss": false,
+      "design_seed": 603,
+      "hazard_budget": 16,
       "hazards": [
         "flame_jet",
         "homing_saw"
-      ],
-      "checkpoint": true,
-      "secret_route": true,
-      "boss": false
+      ]
     },
     {
       "id": "W6-L4",
       "world": 6,
       "stage": 4,
       "title": "Demon Fortress 4",
-      "difficulty": 7,
-      "hazard_count": 18,
+      "difficulty": 9,
+      "checkpoint": false,
+      "secret_route": true,
+      "boss": false,
+      "design_seed": 604,
+      "hazard_budget": 18,
       "hazards": [
         "flame_jet",
         "homing_saw"
-      ],
-      "checkpoint": false,
-      "secret_route": true,
-      "boss": false
+      ]
     },
     {
       "id": "W6-L5",
       "world": 6,
       "stage": 5,
       "title": "Demon Fortress 5",
-      "difficulty": 8,
-      "hazard_count": 20,
+      "difficulty": 10,
+      "checkpoint": false,
+      "secret_route": true,
+      "boss": false,
+      "design_seed": 605,
+      "hazard_budget": 20,
       "hazards": [
         "flame_jet",
         "homing_saw",
         "crusher"
-      ],
-      "checkpoint": false,
-      "secret_route": true,
-      "boss": false
+      ]
     },
     {
       "id": "W6-L6",
       "world": 6,
       "stage": 6,
       "title": "Demon Fortress 6",
-      "difficulty": 9,
-      "hazard_count": 22,
+      "difficulty": 10,
+      "checkpoint": true,
+      "secret_route": true,
+      "boss": false,
+      "design_seed": 606,
+      "hazard_budget": 22,
       "hazards": [
         "flame_jet",
         "homing_saw",
         "crusher"
-      ],
-      "checkpoint": true,
-      "secret_route": true,
-      "boss": false
+      ]
     },
     {
       "id": "W6-L7",
       "world": 6,
       "stage": 7,
       "title": "Demon Fortress 7",
-      "difficulty": 9,
-      "hazard_count": 24,
+      "difficulty": 10,
+      "checkpoint": false,
+      "secret_route": true,
+      "boss": true,
+      "design_seed": 607,
+      "hazard_budget": 24,
       "hazards": [
         "flame_jet",
         "homing_saw",
         "crusher",
         "demon_guard"
-      ],
-      "checkpoint": false,
-      "secret_route": true,
-      "boss": false
+      ]
     },
     {
       "id": "W7-L1",
@@ -648,73 +691,78 @@
       "stage": 1,
       "title": "End of Shadows 1",
       "difficulty": 7,
-      "hazard_count": 14,
-      "hazards": [
-        "adaptive_trap"
-      ],
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 701,
+      "hazard_budget": 14,
+      "hazards": [
+        "adaptive_trap"
+      ]
     },
     {
       "id": "W7-L2",
       "world": 7,
       "stage": 2,
       "title": "End of Shadows 2",
-      "difficulty": 7,
-      "hazard_count": 16,
-      "hazards": [
-        "adaptive_trap"
-      ],
+      "difficulty": 8,
       "checkpoint": false,
       "secret_route": false,
-      "boss": false
+      "boss": false,
+      "design_seed": 702,
+      "hazard_budget": 16,
+      "hazards": [
+        "adaptive_trap"
+      ]
     },
     {
       "id": "W7-L3",
       "world": 7,
       "stage": 3,
       "title": "End of Shadows 3",
-      "difficulty": 8,
-      "hazard_count": 18,
+      "difficulty": 9,
+      "checkpoint": true,
+      "secret_route": true,
+      "boss": false,
+      "design_seed": 703,
+      "hazard_budget": 18,
       "hazards": [
         "adaptive_trap",
         "fake_checkpoint"
-      ],
-      "checkpoint": true,
-      "secret_route": true,
-      "boss": false
+      ]
     },
     {
       "id": "W7-L4",
       "world": 7,
       "stage": 4,
       "title": "End of Shadows 4",
-      "difficulty": 8,
-      "hazard_count": 20,
+      "difficulty": 10,
+      "checkpoint": false,
+      "secret_route": true,
+      "boss": false,
+      "design_seed": 704,
+      "hazard_budget": 20,
       "hazards": [
         "adaptive_trap",
         "fake_checkpoint"
-      ],
-      "checkpoint": false,
-      "secret_route": true,
-      "boss": false
+      ]
     },
     {
       "id": "W7-L5",
       "world": 7,
       "stage": 5,
       "title": "End of Shadows 5",
-      "difficulty": 9,
-      "hazard_count": 22,
+      "difficulty": 10,
+      "checkpoint": false,
+      "secret_route": true,
+      "boss": false,
+      "design_seed": 705,
+      "hazard_budget": 22,
       "hazards": [
         "adaptive_trap",
         "fake_checkpoint",
         "shifting_room"
-      ],
-      "checkpoint": false,
-      "secret_route": true,
-      "boss": false
+      ]
     },
     {
       "id": "W7-L6",
@@ -722,15 +770,16 @@
       "stage": 6,
       "title": "End of Shadows 6",
       "difficulty": 10,
-      "hazard_count": 24,
+      "checkpoint": true,
+      "secret_route": true,
+      "boss": false,
+      "design_seed": 706,
+      "hazard_budget": 24,
       "hazards": [
         "adaptive_trap",
         "fake_checkpoint",
         "shifting_room"
-      ],
-      "checkpoint": true,
-      "secret_route": true,
-      "boss": false
+      ]
     },
     {
       "id": "W7-L7",
@@ -738,16 +787,17 @@
       "stage": 7,
       "title": "End of Shadows 7",
       "difficulty": 10,
-      "hazard_count": 26,
+      "checkpoint": false,
+      "secret_route": true,
+      "boss": true,
+      "design_seed": 707,
+      "hazard_budget": 26,
       "hazards": [
         "adaptive_trap",
         "fake_checkpoint",
         "shifting_room",
-        "final_boss"
-      ],
-      "checkpoint": false,
-      "secret_route": true,
-      "boss": true
+        "reverse_gravity"
+      ]
     }
   ]
 }

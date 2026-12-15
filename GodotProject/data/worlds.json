@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "worlds": [
+    {
+      "name": "Forgotten Castle",
+      "theme": "ruined_gothic_castle",
+      "mood": "melancholic_royal_ruin",
+      "palette": [
+        "#100D20",
+        "#332342",
+        "#A77ACB",
+        "#EDC5FF"
+      ],
+      "hazards": [
+        "spike",
+        "false_floor",
+        "hidden_blade",
+        "falling_stone"
+      ],
+      "boss": "The Hollow King"
+    },
+    {
+      "name": "The Abyss",
+      "theme": "volcanic_void",
+      "mood": "hostile_hellscape",
+      "palette": [
+        "#170B12",
+        "#51202A",
+        "#E65332",
+        "#FFBD65"
+      ],
+      "hazards": [
+        "lava_jet",
+        "moving_saw",
+        "chain_trap",
+        "crusher"
+      ],
+      "boss": "The Ash Devourer"
+    },
+    {
+      "name": "Cursed Forest",
+      "theme": "haunted_bioluminescent_forest",
+      "mood": "watchful_and_unsettling",
+      "palette": [
+        "#071713",
+        "#193B2B",
+        "#4D9362",
+        "#B7E89A"
+      ],
+      "hazards": [
+        "root_ambush",
+        "poison_mist",
+        "false_path",
+        "living_vine"
+      ],
+      "boss": "The Thorn Matriarch"
+    },
+    {
+      "name": "Hollow Temple",
+      "theme": "ancient_arcane_temple",
+      "mood": "mysterious_and_unstable",
+      "palette": [
+        "#0B1024",
+        "#252D5B",
+        "#6878D8",
+        "#B8C8FF"
+      ],
+      "hazards": [
+        "gravity_shift",
+        "illusion_wall",
+        "arcane_laser",
+        "teleport_floor"
+      ],
+      "boss": "The Blind Oracle"
+    },
+    {
+      "name": "Frozen Kingdom",
+      "theme": "glacial_ruined_kingdom",
+      "mood": "isolated_and_frozen",
+      "palette": [
+        "#071522",
+        "#1C3B55",
+        "#65A8C8",
+        "#D3F6FF"
+      ],
+      "hazards": [
+        "thin_ice",
+        "ice_spike",
+        "frost_wind",
+        "falling_icicle"
+      ],
+      "boss": "The Pale Sovereign"
+    },
+    {
+      "name": "Demon Fortress",
+      "theme": "infernal_fortress",
+      "mood": "oppressive_and_aggressive",
+      "palette": [
+        "#19080D",
+        "#4A111E",
+        "#BD2C38",
+        "#FF9B54"
+      ],
+      "hazards": [
+        "flame_jet",
+        "homing_saw",
+        "crusher",
+        "demon_guard"
+      ],
+      "boss": "General Varkhul"
+    },
+    {
+      "name": "End of Shadows",
+      "theme": "fractured_shadow_realm",
+      "mood": "surreal_final_trial",
+      "palette": [
+        "#080611",
+        "#211438",
+        "#6844A0",
+        "#F0C5FF"
+      ],
+      "hazards": [
+        "adaptive_trap",
+        "fake_checkpoint",
+        "shifting_room",
+        "reverse_gravity"
+      ],
+      "boss": "The First Shadow"
+    }
+  ]
+}
