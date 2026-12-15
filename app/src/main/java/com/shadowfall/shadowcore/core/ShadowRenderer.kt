@@ -68,6 +68,7 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
     private var facing = 1f
     private var deaths = 0
     private var completed = false
+    private var paused = false
     private var flashTimer = 0f
     private val combat = CombatSystem()
     private val hitEnemiesThisSwing = mutableSetOf<RuntimeEnemy>()
@@ -149,6 +150,12 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
     private fun updateGame(dt: Float) {
         if (dt <= 0f || completed) return
         val controls = input.snapshot()
+        if (input.consumePause()) {
+            paused = !paused
+            if (paused) audio.pause(AudioChannel.MUSIC) else audio.resume(AudioChannel.MUSIC)
+            audio.play(AudioEvent(AudioCue.UI_CONFIRM, AudioChannel.UI))
+        }
+        if (paused) return
         val move = (if (controls.right) 1f else 0f) - (if (controls.left) 1f else 0f)
         if (move != 0f) facing = move
         val jumpPressed = controls.jump && !jumpWasDown
@@ -409,6 +416,9 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
 
     private fun drawHud(r: PixelSpriteBatch) {
         r.rect(5f, 5f, 98f, 15f, 0.025f, 0.018f, 0.04f, 0.88f)
+        r.rect(286f, 5f, 29f, 15f, 0.025f, 0.018f, 0.04f, 0.88f)
+        r.rect(294f, 9f, 3f, 7f, 0.92f, 0.85f, 0.98f)
+        r.rect(301f, 9f, 3f, 7f, 0.92f, 0.85f, 0.98f)
         r.rect(9f, 9f, 8f, 7f, 0.75f, 0.12f, 0.18f)
         repeat(combat.maximumHealth) { i -> r.rect(21f + i * 8f, 9f, 5f, 7f,
             if (i < combat.playerHealth) 0.82f else 0.18f,
@@ -442,6 +452,11 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
         r.rect(204f, 142f, 12f, 12f, 0.98f, 0.72f, 0.46f)
         r.rect(267f, 143f, 25f, 5f, 0.82f, 0.92f, 1f)
         r.rect(277f, 136f, 5f, 20f, 0.82f, 0.92f, 1f)
+        if (paused) {
+            r.rect(70f, 55f, 180f, 58f, 0.035f, 0.02f, 0.065f, 0.96f)
+            r.rect(112f, 77f, 96f, 4f, 0.88f, 0.72f, 1f, 1f)
+            r.rect(150f, 67f, 20f, 4f, 1f, 0.70f, 0.30f, 1f)
+        }
         if (completed) {
             r.rect(70f, 55f, 180f, 58f, 0.10f, 0.055f, 0.17f, 0.96f)
             r.rect(94f, 75f, 132f, 4f, 0.85f, 0.65f, 1f)
