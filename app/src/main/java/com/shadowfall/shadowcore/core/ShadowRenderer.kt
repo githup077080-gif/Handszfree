@@ -8,6 +8,7 @@ import com.shadowfall.shadowcore.ai.EnemyConfig
 import com.shadowfall.shadowcore.ai.EnemyPerception
 import com.shadowfall.shadowcore.ai.EnemyState
 import com.shadowfall.shadowcore.levels.LevelDefinition
+import com.shadowfall.shadowcore.ui.GameSettings
 import com.shadowfall.shadowcore.levels.TrapKind
 import com.shadowfall.shadowcore.physics.Aabb
 import com.shadowfall.shadowcore.physics.PhysicsBody
@@ -26,7 +27,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** First playable slice using authored character and World 1 background textures. */
-class ShadowRenderer(private val input: GameInput, context: Context, private val level: LevelDefinition) : GLSurfaceView.Renderer {
+class ShadowRenderer(private val input: GameInput, context: Context, private val level: LevelDefinition, private val settings: GameSettings) : GLSurfaceView.Renderer {
     private val virtualWidth = 320
     private val virtualHeight = 180
     private val camera = PixelCamera(virtualWidth, virtualHeight)
@@ -45,7 +46,7 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
     private val colliders = platforms + ground
     private val player = PhysicsBody(Vec2(level.layout.playerStartX, level.layout.playerStartY),
         width = 14f, height = 22f)
-    private val motor = PlayerMotor(physics, runSpeed = 132f, jumpSpeed = 475f)
+    private val difficultyScale = when (settings.difficulty) { "hard" -> 1.18f; "nightmare" -> 1.38f; else -> 1f }\n    private val enemyMoveSpeed = 48f * difficultyScale\n    private val motor = PlayerMotor(physics, runSpeed = 132f * difficultyScale, jumpSpeed = 475f)
     private val enemyBrain = EnemyBrain(EnemyConfig(
         detectionRange = 150f, attackRange = 25f, moveSpeed = 48f,
         patrolMinX = 205f, patrolMaxX = 315f, attackCooldown = 1.1f
@@ -139,7 +140,7 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
             )
             enemyFacing = decision.horizontalDirection
             if (decision.state == EnemyState.PATROL || decision.state == EnemyState.CHASE) {
-                enemyX = (enemyX + decision.horizontalDirection * 48f * dt).coerceIn(205f, 315f)
+                enemyX = (enemyX + decision.horizontalDirection * enemyMoveSpeed * dt).coerceIn(205f, 315f)
             }
             if (attackTimer > 0f && distance < 42f &&
                 abs(player.position.y - 128f) < 38f) {
@@ -216,7 +217,7 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
         r.rect(torchX - 6f, torchY - 9f, 12f, 19f, 1f, 0.62f, 0.20f, 0.12f * flicker)
 
         // Deterministic embers: no random allocations and no particle objects per frame.
-        repeat(22) { i ->
+        val particleCount = when (settings.graphics) { "low" -> 6; "medium" -> 14; "ultra" -> 32; else -> 22 }\n        repeat(particleCount) { i ->
             val speed = 3f + (i % 5) * 1.35f
             val px = ((i * 47f + elapsed * speed) % 336f) - 8f
             val baseY = (i * 29f) % 166f
@@ -227,7 +228,7 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
         }
 
         // Cold blue motes contrast with the warm embers.
-        repeat(9) { i ->
+        if (settings.graphics != "low") repeat(if (settings.graphics == "ultra") 16 else 9) { i ->
             val px = ((i * 71f - elapsed * (2f + i % 3)) % 334f + 334f) % 334f
             val py = (i * 37f + sin(elapsed * 0.8f + i * 2f) * 8f) % 176f
             r.rect(px, py, 2f, 2f, 0.42f, 0.55f, 1f, 0.24f)
