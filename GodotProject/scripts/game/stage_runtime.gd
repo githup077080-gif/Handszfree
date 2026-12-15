@@ -9,7 +9,7 @@ const LEVEL_LENGTH := 2800.0
 
 var _player: CharacterBody2D
 var _camera: Camera2D
-var _checkpoint_position := Vector2(80, 306)
+var _checkpoint_position := Vector2(80, 311)
 var _backgrounds: Array[Sprite2D] = []
 var _message_label: Label
 var _health_label: Label
@@ -152,7 +152,7 @@ func _add_saw_hazard(pos: Vector2, radius: float) -> void:
 func _build_enemy() -> void:
 	var enemy := CharacterBody2D.new()
 	enemy.set_script(ENEMY_SCRIPT)
-	enemy.position = Vector2(1100, 306)
+	enemy.position = Vector2(1100, 312)
 	enemy.collision_layer = 4
 	enemy.collision_mask = 3
 	var collision := CollisionShape2D.new()
@@ -193,7 +193,7 @@ func _build_player() -> void:
 	_player.set_script(PLAYER_SCRIPT)
 	_player.position = _checkpoint_position
 	_player.collision_layer = 2
-	_player.collision_mask = 1
+	_player.collision_mask = 5
 	var collision := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(17, 29)
@@ -219,7 +219,7 @@ func _build_exit() -> void:
 	var portal := Sprite2D.new()
 	portal.texture = ART.portal_texture()
 	portal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	portal.position = Vector2(2600, 282)
+	portal.position = Vector2(2600, 294)
 	add_child(portal)
 	var exit_area := Area2D.new()
 	exit_area.position = Vector2(2600, 286)
