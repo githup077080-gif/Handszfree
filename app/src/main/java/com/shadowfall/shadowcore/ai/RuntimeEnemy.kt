@@ -6,7 +6,9 @@ import kotlin.math.abs
 data class EnemyRuntimeUpdate(
     val state: EnemyState,
     val attackedPlayer: Boolean = false,
-    val defeated: Boolean = false
+    val defeated: Boolean = false,
+    val bossPhase: BossPhase? = null,
+    val telegraphing: Boolean = false
 )
 
 /** One independently simulated enemy instance created from a level spawn record. */
@@ -37,6 +39,10 @@ class RuntimeEnemy(
     }
 
     private val isBoss = type.contains("boss", ignoreCase = true)
+    private val bossBrain = if (isBoss) BossBrain(maxHealth = 8f, attackCooldown = 1.35f, telegraphDuration = 0.55f) else null
+    val currentBossPhase: BossPhase? get() = bossBrain?.phase
+    val isBossTelegraphing: Boolean get() = bossTelegraphing
+    private var bossTelegraphing = false
     private val variantSpeed = when {
         type.endsWith("_2") -> 0.88f
         type.endsWith("_3") -> 1.12f
@@ -64,19 +70,37 @@ class RuntimeEnemy(
         deltaSeconds: Float
     ): EnemyRuntimeUpdate {
         if (!alive) return EnemyRuntimeUpdate(EnemyState.DEAD)
+        val dt = deltaSeconds.coerceIn(0f, 0.1f)
         val distance = abs(playerX - x)
+        val verticallyAligned = abs(playerY - y) < (if (isBoss) 42f else 34f)
+
+        if (isBoss) {
+            val decision = bossBrain!!.update(health.toFloat(), x, playerX, dt)
+            bossTelegraphing = decision.telegraphing
+            if (decision.horizontalDirection != 0f) facing = if (decision.horizontalDirection > 0f) 1f else -1f
+            x = (x + decision.horizontalDirection * moveSpeed * dt)
+                .coerceIn(spawn.patrolMinX, spawn.patrolMaxX)
+            val hitPlayer = decision.shouldAttack &&
+                abs(playerX - x) <= 38f && verticallyAligned
+            return EnemyRuntimeUpdate(
+                state = if (decision.shouldAttack) EnemyState.ATTACK else if (decision.telegraphing) EnemyState.ALERT else EnemyState.CHASE,
+                attackedPlayer = hitPlayer,
+                bossPhase = decision.phase,
+                telegraphing = decision.telegraphing
+            )
+        }
+
         val decision = brain.update(
             EnemyPerception(
                 enemyX = x,
                 playerX = playerX,
                 distanceToPlayer = distance,
-                canSeePlayer = distance <= (if (isBoss) 210f else 150f),
+                canSeePlayer = distance <= 150f,
                 threatNearby = playerAttacking && distance <= 52f
             ),
             deltaSeconds
         )
 
-        val dt = deltaSeconds.coerceIn(0f, 0.1f)
         if (decision.horizontalDirection != 0f) facing = decision.horizontalDirection
         if (decision.state == EnemyState.PATROL ||
             decision.state == EnemyState.CHASE ||
@@ -86,9 +110,7 @@ class RuntimeEnemy(
                 .coerceIn(spawn.patrolMinX, spawn.patrolMaxX)
         }
 
-        val verticallyAligned = abs(playerY - y) < (if (isBoss) 42f else 34f)
-        val hitPlayer = decision.shouldAttack &&
-            abs(playerX - x) <= (if (isBoss) 28f else 18f) && verticallyAligned
+        val hitPlayer = decision.shouldAttack && abs(playerX - x) <= 18f && verticallyAligned
         return EnemyRuntimeUpdate(decision.state, attackedPlayer = hitPlayer)
     }
 }
