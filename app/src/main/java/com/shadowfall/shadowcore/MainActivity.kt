@@ -14,6 +14,7 @@ import com.shadowfall.shadowcore.studio.StudioHomeView
 import com.shadowfall.shadowcore.studio.ProjectWorkspaceView
 import com.shadowfall.shadowcore.studio.StudioProject
 import com.shadowfall.shadowcore.studio.SceneEditorView
+import com.shadowfall.shadowcore.studio.AssetStudioView
 
 class MainActivity : Activity() {
     private lateinit var root: FrameLayout
@@ -60,7 +61,7 @@ class MainActivity : Activity() {
     private fun openProject(project: StudioProject) {
         showingStudio = false
         val launchGame: (() -> Unit)? = if (project.id == "shadowfall") ({ showMenu() }) else null
-        setContentView(ProjectWorkspaceView(this, project, { showStudioHome() }, launchGame) { openSceneEditor(project) })
+        setContentView(ProjectWorkspaceView(this, project, { showStudioHome() }, launchGame, { openSceneEditor(project) }) { openAssetStudio(project) })
         applyImmersiveMode()
     }
 
@@ -68,6 +69,25 @@ class MainActivity : Activity() {
         setContentView(SceneEditorView(this, project, { openProject(project) }) { level -> startGame(level, GameSettings.load(this)) })
         applyImmersiveMode()
     }
+
+    private fun openAssetStudio(project: StudioProject) {
+        assetStudioView = AssetStudioView(this, project) { openProject(project) }
+        setContentView(assetStudioView)
+        applyImmersiveMode()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == AssetStudioView.REQUEST_IMPORT && resultCode == RESULT_OK) {
+            data?.data?.let { uri ->
+                runCatching { contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                (window.decorView.rootView as? android.view.ViewGroup)?.let { }
+                assetStudioView?.onAssetPicked(uri)
+            }
+        }
+    }
+
+    private var assetStudioView: AssetStudioView? = null
 
     private fun showMenu() {
         engineView?.onPause()
