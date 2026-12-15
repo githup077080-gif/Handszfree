@@ -71,7 +71,12 @@ class MainActivity : Activity() {
         applyImmersiveMode()
     }
 
-    private fun openAnimationStudio(project: StudioProject) {\n        setContentView(AnimationStudioView(this, project) { openProject(project) })\n        applyImmersiveMode()\n    }\n\n    private fun openAssetStudio(project: StudioProject) {
+    private fun openAnimationStudio(project: StudioProject) {
+        setContentView(AnimationStudioView(this, project) { openProject(project) })
+        applyImmersiveMode()
+    }
+
+    private fun openAssetStudio(project: StudioProject) {
         assetStudioView = AssetStudioView(this, project) { openProject(project) }
         setContentView(assetStudioView)
         applyImmersiveMode()
