@@ -7,6 +7,12 @@ import com.shadowfall.shadowcore.ai.EnemyBrain
 import com.shadowfall.shadowcore.ai.EnemyConfig
 import com.shadowfall.shadowcore.ai.EnemyPerception
 import com.shadowfall.shadowcore.ai.EnemyState
+import com.shadowfall.shadowcore.audio.AndroidAudioEngine
+import com.shadowfall.shadowcore.audio.AudioBus
+import com.shadowfall.shadowcore.audio.AudioChannel
+import com.shadowfall.shadowcore.audio.AudioCue
+import com.shadowfall.shadowcore.audio.AudioEvent
+import com.shadowfall.shadowcore.audio.AudioSettings
 import com.shadowfall.shadowcore.levels.LevelDefinition
 import com.shadowfall.shadowcore.ui.GameSettings
 import com.shadowfall.shadowcore.levels.TrapKind
@@ -65,7 +71,33 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
     private var flashTimer = 0f
     private var attackTimer = 0f
 
-    init { textures = GameTextureRenderer(context) }
+    private var wasAttacking = false
+    private val audio = AndroidAudioEngine(
+        context.applicationContext,
+        AudioBus(AudioSettings(
+            masterVolume = settings.masterVolume / 100f,
+            musicVolume = settings.musicVolume / 100f,
+            sfxVolume = settings.sfxVolume / 100f
+        )),
+        soundResources = mapOf(
+            AudioCue.JUMP to com.shadowfall.shadowcore.R.raw.sfx_jump,
+            AudioCue.LAND to com.shadowfall.shadowcore.R.raw.sfx_land,
+            AudioCue.HIT to com.shadowfall.shadowcore.R.raw.sfx_hit,
+            AudioCue.DEATH to com.shadowfall.shadowcore.R.raw.sfx_death,
+            AudioCue.CHECKPOINT to com.shadowfall.shadowcore.R.raw.sfx_checkpoint,
+            AudioCue.ATTACK to com.shadowfall.shadowcore.R.raw.sfx_attack,
+            AudioCue.COLLECT to com.shadowfall.shadowcore.R.raw.sfx_collect,
+            AudioCue.TRAP to com.shadowfall.shadowcore.R.raw.sfx_trap,
+            AudioCue.ENEMY_ALERT to com.shadowfall.shadowcore.R.raw.sfx_enemy_alert,
+            AudioCue.BOSS_DEATH to com.shadowfall.shadowcore.R.raw.sfx_boss_death
+        ),
+        musicResources = mapOf("world_01" to com.shadowfall.shadowcore.R.raw.music_world_01)
+    )
+    fun pauseAudio() { audio.pause(AudioChannel.MUSIC) }
+    fun resumeAudio() { audio.resume(AudioChannel.MUSIC) }
+    fun releaseAudio() { audio.release() }
+
+    init { textures = GameTextureRenderer(context); audio.playMusic("world_01", 2f) }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES30.glDisable(GLES30.GL_DITHER)
@@ -92,6 +124,7 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
         lastFrameNanos = now
         elapsed += dt
         updateGame(dt)
+        audio.update(dt)
 
         GLES30.glClearColor(0.018f, 0.012f, 0.032f, 1f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
@@ -118,15 +151,18 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
         val controls = input.snapshot()
         val move = (if (controls.right) 1f else 0f) - (if (controls.left) 1f else 0f)
         if (move != 0f) facing = move
-        motor.update(player, move, controls.jump && !jumpWasDown, dt, colliders)
+        val jumpPressed = controls.jump && !jumpWasDown
+        motor.update(player, move, jumpPressed, dt, colliders)
+        if (jumpPressed) audio.play(AudioEvent(AudioCue.JUMP))
         jumpWasDown = controls.jump
-        if (controls.attack) attackTimer = 0.24f
+        if (controls.attack && !wasAttacking) { attackTimer = 0.24f; audio.play(AudioEvent(AudioCue.ATTACK)) }
+        wasAttacking = controls.attack
         attackTimer = (attackTimer - dt).coerceAtLeast(0f)
 
         val hitTrap = level.layout.traps.any { trap ->
             player.bounds.overlaps(Aabb(trap.x, trap.y, trap.x + trap.width, trap.y + trap.height))
         }
-        if (hitTrap || player.position.y > 205f) respawn()
+        if (hitTrap || player.position.y > 205f) { audio.play(AudioEvent(AudioCue.TRAP)); respawn() }
 
         level.layout.checkpoints.forEach { checkpoint ->
             if (player.position.x >= checkpoint.x && checkpoint.x > checkpointX) {
@@ -148,12 +184,13 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
                 abs(player.position.y - 128f) < 38f) {
                 enemyBrain.markDead()
                 enemyAlive = false
+                audio.play(AudioEvent(if (level.kind.name == "BOSS") AudioCue.BOSS_DEATH else AudioCue.HIT))
             }
             if (distance < 15f && abs(player.position.y - 128f) < 25f &&
-                decision.state == EnemyState.ATTACK) respawn()
+                decision.state == EnemyState.ATTACK) { audio.play(AudioEvent(AudioCue.HIT)); respawn() }
         }
 
-        if (player.position.x >= level.layout.exitX - 18f) completed = true
+        if (player.position.x >= level.layout.exitX - 18f && !completed) { completed = true; audio.play(AudioEvent(AudioCue.COLLECT, AudioChannel.UI)); audio.stopMusic(1.5f) }
         flashTimer = (flashTimer - dt).coerceAtLeast(0f)
         camera.x += ((player.position.x + 7f) - camera.x) * min(1f, dt * 7f)
         camera.y = 90f
@@ -161,6 +198,7 @@ class ShadowRenderer(private val input: GameInput, context: Context, private val
 
     private fun respawn() {
         deaths++
+        audio.play(AudioEvent(AudioCue.DEATH))
         player.position.x = checkpointX
         player.position.y = checkpointY
         player.velocity.x = 0f

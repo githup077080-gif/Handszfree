@@ -9,14 +9,19 @@ import kotlin.math.min
 
 class EngineSurfaceView(context: Context, level: LevelDefinition, settings: GameSettings) : GLSurfaceView(context) {
     private val gameInput = GameInput()
+    private lateinit var gameRenderer: ShadowRenderer
 
     init {
         setEGLContextClientVersion(3)
-        setRenderer(ShadowRenderer(gameInput, context.applicationContext, level, settings))
+        gameRenderer = ShadowRenderer(gameInput, context.applicationContext, level, settings)
+        setRenderer(gameRenderer)
         renderMode = RENDERMODE_CONTINUOUSLY
         preserveEGLContextOnPause = true
         isFocusable = true
     }
+
+    override fun onPause() { if (::gameRenderer.isInitialized) gameRenderer.pauseAudio(); super.onPause() }
+    override fun onResume() { super.onResume(); if (::gameRenderer.isInitialized) gameRenderer.resumeAudio() }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         var left = false
